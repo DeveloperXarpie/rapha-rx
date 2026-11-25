@@ -16,9 +16,30 @@ describe('skillScores (FINAL_SPEC 7.1, measure only)', () => {
   it('Shopping List: no retention without a second trip', () =>
     expect(skillScores('market-memory', [r({ correct: 4, listLength: 4 })])).toEqual({ recall: 100 }));
 
-  it('Station Master: association from first tries; no sequence data yet', () =>
+  it('Station Master: old rows without per-train logs give association only', () =>
     expect(skillScores('train-yard', [r({ firstTryCorrect: 3, totalTrains: 4 }), r({ firstTryCorrect: 2, totalTrains: 4 })]))
       .toEqual({ association: 63 }));
+
+  const att = (...xs: number[]) => xs.map((attempts) => ({ colour: 'red', station: 0, attempts }));
+
+  it('Station Master: sequences from wrong taps per train', () =>
+    expect(skillScores('train-yard', [
+      r({ firstTryCorrect: 2, totalTrains: 4, stationCount: 4, trains: att(1, 3, 1, 2) }),
+    ])).toEqual({ association: 50, sequences: 75 }));
+
+  it('Station Master: one train counts at most stationCount - 1 wrong taps', () =>
+    expect(skillScores('train-yard', [
+      r({ firstTryCorrect: 3, totalTrains: 4, stationCount: 4, trains: att(10, 1, 1, 1) }),
+    ]).sequences).toBe(75));
+
+  it('Station Master: sequences pool over rounds', () =>
+    expect(skillScores('train-yard', [
+      r({ firstTryCorrect: 3, totalTrains: 4, stationCount: 4, trains: att(2, 1, 1, 1) }),
+      r({ firstTryCorrect: 2, totalTrains: 2, stationCount: 3, trains: att(3, 3) }),
+    ]).sequences).toBe(Math.round(100 * (1 - 5 / 16))));
+
+  it('Station Master: a row without trains gives association only', () =>
+    expect(skillScores('train-yard', [r({ firstTryCorrect: 3, totalTrains: 4 })])).toEqual({ association: 75 }));
 
   it('Spot Focus: found share and response speed from find gaps', () => {
     expect(skillScores('spot-focus', [

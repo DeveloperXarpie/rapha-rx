@@ -95,7 +95,7 @@ These are working rules agreed in earlier sessions:
 
 D1-D14 cover: 10-minute category sessions (tunable), daily reset, no credit for play in a completed category, finishing the level before unlocking, Free Play kept, fixed unlock order, pre-Home screens unchanged, two skills per game, median response speed, messages in Kannada, Hindi and English under 10 words, "prescription" removed, numeric scores and red down arrows in the summary, and the summary showing only the skills of games played (2 or 4 rings).
 
-D15-D23 (owner, 2026-11-18) cover: Garden Keeper replaced by Baggage Sort, no new Retention, Sequence or Sequencing mechanics, Tiffin guest types, the "Tiffin" spelling, Replay on a failed round, phone and tablet, the Spot Focus "I can't find it" button and response speed, and no Tiffin points. D24 keeps every skill and measure as drafted and adds small game changes to capture the ones the games cannot produce today (FINAL_SPEC 7.1a): Shopping List second trip, Station Master staggered arrival, Tiffin Time numbered dishes.
+D15-D23 (owner, 2026-11-18) cover: Garden Keeper replaced by Baggage Sort, no new Retention, Sequence or Sequencing mechanics, Tiffin guest types, the "Tiffin" spelling, Replay on a failed round, phone and tablet, the Spot Focus "I can't find it" button and response speed, and no Tiffin points. D24 keeps every skill and measure as drafted and adds small game changes to capture the ones the games cannot produce today (FINAL_SPEC 7.1a): Shopping List second trip, Station Master staggered arrival (superseded by D26, 2026-11-24), Tiffin Time numbered dishes.
 
 ### Open: scoring (stream C)
 
@@ -164,6 +164,9 @@ Fixes the October docs unblocked, none done yet:
   Plan: `docs/superpowers/plans/2026-11-18-redesign-v2-game-changes.md`.
 - **Plan 3a, difficulty ladders (Shopping List, Spot Focus, Tiffin Time)**: implemented in v1.38.0; anchors are the rules doc's samples, provisional. Plan 3b part 1 (v1.41.0): Tiffin seats, counter, smallest order, cook bands and respawn gap; mixed Spot Focus tiers. Still to come: the spreadsheet importer and the Shopping List knobs.
   Plan: `docs/superpowers/plans/2026-11-18-redesign-v2-ladders.md`.
+- **Station Master revamp**: implemented in v1.43.0 (FINAL_SPEC D26): 3 to 8 stations, one train at a time, no hearts, a 24-level ladder, first-tap Association and wrong-taps Sequence, Replay on a fail.
+  Anchors are provisional.
+  Spec: `docs/superpowers/specs/2026-11-24-station-master-revamp-design.md`; plan: `docs/superpowers/plans/2026-11-24-station-master-revamp.md`.
 - **Plan 4, scoring**: implemented in v1.39.0: round log, skill scores, the Mock 2 scorecard and the Mock 3 10-minute summary.
   Plan: `docs/superpowers/plans/2026-11-19-redesign-v2-scoring.md`.
 

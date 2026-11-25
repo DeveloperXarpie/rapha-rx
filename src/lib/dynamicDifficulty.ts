@@ -302,23 +302,16 @@ export function getGardenSequencerParams(score: number): GardenSequencerDynamicP
   };
 }
 
-export interface TrainYardDynamicParams {
-  /** How long the station names stay visible before the blind drops. */
-  signMs: number;
-  /** How long the blind is held down between the names going and the dispatch starting. */
+/** Station Master's ladder row (DIFFICULTY_RULES 3.2, revamp spec section 7). */
+export interface StationMasterParams {
+  /** Stations on the board, 3-8. */
+  stationCount: number;
+  /** Study time per station; the whole study phase is `stationCount x signMsPerStation`. */
+  signMsPerStation: number;
+  /** How long the stations stay grey before the first tap. */
   retentionHoldMs: number;
-  /** Swaps the four distinct hues for four close warm ones. */
+  /** The four close warm hues, only at 4 stations or fewer. */
   similarColours: boolean;
-  lives: number;
-}
-
-export function getTrainYardParams(score: number): TrainYardDynamicParams {
-  return {
-    signMs: Math.round(lerp(8000, 3000, score)),
-    retentionHoldMs: Math.round(lerp(1500, 4000, score)),
-    similarColours: score >= 0.6,
-    lives: 3,
-  };
 }
 
 export interface ServeGuestsDynamicParams {

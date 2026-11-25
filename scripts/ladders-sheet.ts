@@ -21,6 +21,7 @@ import {
 import * as MM from '../src/lib/ladders/marketMemory';
 import * as SF from '../src/lib/ladders/spotFocus';
 import * as SG from '../src/lib/ladders/serveGuests';
+import * as SM from '../src/lib/ladders/stationMaster';
 
 const WORKBOOK = 'docs/redesign-v2/DIFFICULTY_LADDERS.xlsx';
 
@@ -31,6 +32,7 @@ const CURRENT: Record<string, SheetLadder<object>> = {
   'market-memory': { length: MM.LENGTH, anchors: MM.ANCHORS },
   'spot-focus': { length: SF.LENGTH, anchors: SF.ANCHORS },
   'serve-guests': { length: SG.LENGTH, anchors: SG.ANCHORS },
+  'train-yard': { length: SM.LENGTH, anchors: SM.ANCHORS },
 };
 
 // ─── Layout ───────────────────────────────────────────────────────────────────
@@ -116,9 +118,9 @@ function buildTab<T extends object>(ws: ExcelJS.Worksheet, sheet: GameSheet<T>, 
     cols.forEach((c, j) => {
       const cell = ws.getCell(r, FIRST_COL + j);
       if (c.derived) {
-        // Spot Focus differences: the sum of the three tiers, for reading.
-        const tiers = ['bold', 'medium', 'subtle'].map((h) => colLetter(FIRST_COL + cols.findIndex((x) => x.header === h)));
-        cell.value = row ? { formula: tiers.map((t) => `${t}${r}`).join('+'), result: row.cells[c.header] as number } : null;
+        // A derived column, for reading: Spot Focus differences, Station Master study time.
+        const parts = (c.formula?.from ?? []).map((h) => colLetter(FIRST_COL + cols.findIndex((x) => x.header === h)));
+        cell.value = row ? { formula: parts.map((t) => `${t}${r}`).join(c.formula?.op ?? '+'), result: row.cells[c.header] as number } : null;
         cell.fill = solid(FILL.derived);
         return;
       }
@@ -172,8 +174,8 @@ const HOW_TO = [
   ['The app reads this sheet. Companion to docs/redesign-v2/DIFFICULTY_RULES.md. Nothing here is play-tested yet.', false],
   ['', false],
   ['What this is', true],
-  ['One tab per ladder game: Shopping List, Spot Focus, Tiffin Time. Each row is a level; the columns are that game\'s settings.', false],
-  ['The other tabs (Station Master, Garden Keeper, Free Me) are the 2026-11-11 drafts. Those games have no ladder in the app yet.', false],
+  ['One tab per ladder game: Shopping List, Spot Focus, Tiffin Time, Station Master. Each row is a level; the columns are that game\'s settings.', false],
+  ['The other tabs (Garden Keeper, Free Me) are the 2026-11-11 drafts. Those games have no ladder in the app yet.', false],
   ['', false],
   ['How to change a ladder', true],
   ['1. Type the levels you want to set yourself in the yellow cells, and set their Source to owner.', false],

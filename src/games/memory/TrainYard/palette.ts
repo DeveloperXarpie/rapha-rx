@@ -1,67 +1,60 @@
 /**
- * Train and station colours, and the station-name pool.
+ * The colours a round can use, with the name a resident reads on the feedback card.
  *
- * The art sheet ships only the four distinct hues, so the handoff's "similar colours"
- * difficulty tier is produced by filtering the same sprites toward four close warm hues
- * rather than by shipping a second art set. A train and its station always take the same
- * filter, so the pairing a resident learns is the pairing they see.
+ * Standard: the eight station colours as drawn, `hex` being the mean body colour the
+ * slicing script printed (scripts/slice_station_master_assets.py).
+ *
+ * Similar (`similarColours` on the ladder): four close warm hues. There is no close-hue art
+ * yet (spec 2, non-goal), so they are the red, orange, yellow and green sprites put through
+ * a CSS filter. A train and its station always take the same filter, so the pairing a
+ * resident learns is the pairing they see. Grey stations are never filtered. Four entries
+ * means similar colours only work up to four stations; the ladder test already holds that.
  */
+import type { StationColour } from './round';
 
 export interface PaletteEntry {
-  /** i18n key suffix for the colour name used in the "Where does the ... train go?" caption. */
+  /** The i18n id of the colour's name: `sm.colour.<id>`. */
   id: string;
-  /** Body colour, used for the selection ring tint and the lane marker. */
+  /** The sprite colour drawn (and filtered) for it. */
+  base: StationColour;
+  /** Its body colour, for the glow when the station flashes. */
   hex: string;
-  dark: string;
-  /** CSS filter applied to the sprite in this tier; empty for the standard set. */
+  /** CSS filter on the sprite; empty for the standard set. */
   filter: string;
 }
 
-export const STANDARD_PALETTE: PaletteEntry[] = [
-  { id: 'red',    hex: '#D7443C', dark: '#A32C26', filter: '' },
-  { id: 'blue',   hex: '#3D7CC9', dark: '#2A5A98', filter: '' },
-  { id: 'green',  hex: '#5AA83F', dark: '#3F7E2B', filter: '' },
-  { id: 'yellow', hex: '#EDBB2A', dark: '#BC8F14', filter: '' },
+export const STANDARD_PALETTE: readonly PaletteEntry[] = [
+  { id: 'cyan',   base: 'cyan',   hex: '#22BEBE', filter: '' },
+  { id: 'pink',   base: 'pink',   hex: '#D92E68', filter: '' },
+  { id: 'purple', base: 'purple', hex: '#9030CD', filter: '' },
+  { id: 'yellow', base: 'yellow', hex: '#E4DE17', filter: '' },
+  { id: 'red',    base: 'red',    hex: '#E24119', filter: '' },
+  { id: 'blue',   base: 'blue',   hex: '#2087D7', filter: '' },
+  { id: 'green',  base: 'green',  hex: '#60B214', filter: '' },
+  { id: 'orange', base: 'orange', hex: '#F09316', filter: '' },
 ];
 
-export const SIMILAR_PALETTE: PaletteEntry[] = [
-  { id: 'brick', hex: '#C0533C', dark: '#903827', filter: 'saturate(.78) brightness(.92) hue-rotate(-6deg)' },
-  { id: 'rust',  hex: '#D2782E', dark: '#A0561C', filter: 'hue-rotate(170deg) saturate(.95) brightness(1.02)' },
-  { id: 'ochre', hex: '#DFA62C', dark: '#AE7C17', filter: 'hue-rotate(-38deg) saturate(.62) brightness(1.06)' },
-  { id: 'olive', hex: '#9A9436', dark: '#726D22', filter: 'saturate(.6) brightness(.9) hue-rotate(-6deg)' },
+/** Tuned by eye against the new sprites; `hex` is roughly what each filter gives. */
+export const SIMILAR_PALETTE: readonly PaletteEntry[] = [
+  { id: 'brick', base: 'red',    hex: '#B5492C', filter: 'saturate(.72) brightness(.84)' },
+  { id: 'rust',  base: 'orange', hex: '#D0672A', filter: 'hue-rotate(-14deg) saturate(.85) brightness(.9)' },
+  { id: 'ochre', base: 'yellow', hex: '#C3A21C', filter: 'hue-rotate(-24deg) saturate(.95) brightness(.8)' },
+  { id: 'olive', base: 'green',  hex: '#7D8A2C', filter: 'hue-rotate(-28deg) saturate(.58) brightness(.8)' },
 ];
 
-export function paletteFor(similarColours: boolean): PaletteEntry[] {
+/** The palette a round plays with. Similar colours only reach four stations. */
+export function paletteFor(similarColours: boolean, count: number): readonly PaletteEntry[] {
+  if (similarColours && count > SIMILAR_PALETTE.length) {
+    throw new RangeError(
+      `similarColours supports at most ${SIMILAR_PALETTE.length} stations, got ${count}`,
+    );
+  }
   return similarColours ? SIMILAR_PALETTE : STANDARD_PALETTE;
 }
 
-/**
- * Station names. Short by design: the sign plate is roughly 85 design pixels wide, and a
- * name that has to shrink below the handoff's 17px floor stops being readable across a
- * room. Four are drawn per round.
- */
-export const STATION_NAME_KEYS = [
-  'ty.station.1', 'ty.station.2', 'ty.station.3', 'ty.station.4',
-  'ty.station.5', 'ty.station.6', 'ty.station.7', 'ty.station.8',
-] as const;
-
-export const STATION_NAME_FALLBACKS: Record<string, string> = {
-  'ty.station.1': 'MYSURU',
-  'ty.station.2': 'UDUPI',
-  'ty.station.3': 'HASSAN',
-  'ty.station.4': 'MANDYA',
-  'ty.station.5': 'BIDAR',
-  'ty.station.6': 'BELAGAVI',
-  'ty.station.7': 'HUBBALLI',
-  'ty.station.8': 'TUMAKURU',
-};
-
-/** Fisher-Yates. Callers shuffle once per round inside a lazy state initialiser. */
-export function shuffled<T>(items: readonly T[]): T[] {
-  const out = items.slice();
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
+/** The entry drawn for a round colour. Throws for a colour the palette does not hold. */
+export function entryFor(palette: readonly PaletteEntry[], colour: StationColour): PaletteEntry {
+  const entry = palette.find((e) => e.base === colour);
+  if (!entry) throw new Error(`palette has no entry for ${colour}`);
+  return entry;
 }

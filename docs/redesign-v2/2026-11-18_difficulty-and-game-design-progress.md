@@ -60,17 +60,17 @@ Per game:
 | Game | Decisions |
 |---|---|
 | Shopping List | Misses allowed, decided by the Recall threshold. Hints heavily limited (max 1); a hinted round scores half. 6 items until new cart art. Simple, translated item names before the top levels. |
-| Station Master | Up to 8 stations with new colours and close-hue sets (owner supplying art). Hearts as a heart with a number, down to 1. Up at 75% in 2 of the last 3 rounds; down after 2 lost rounds in a row. **Work waits for the art style and designs.** |
+| Station Master | Superseded by the 2026-11-24 revamp (FINAL_SPEC D26, built in v1.43.0): 3 to 8 stations with eight colours, no hearts, 24-level ladder, clear at 0.75 first-tap share, fail under 0.5, shared ladder movement. |
 | Spot Focus | Board up to 6 x 3; differences from 1 to 40% of cards. "I can't find it" button after a delay, no time limit. Response speed = median gap between finds. More twin pairs to be commissioned. Mahjong idea is art only. |
 | Tiffin Time | Spelled "Tiffin". Guest types (Impatient, Middle, Patient). Guests per round up to 18. The game keeps choosing the guest. On-screen points removed. Clear rule and tightest patience are Claude's proposals, to balance later. |
 | Free Me | **Worked on last.** Random pick from the level pool. Restart = not cleared. No move ceiling. Planning counts moves since the last restart. Hint unlock varies by level. 6 x 6 cap for now. More puzzles and visual variety. |
 
-### Small changes that capture skills (FINAL_SPEC 7.1a; built in plan 2 except Station Master)
+### Small changes that capture skills (FINAL_SPEC 7.1a; built in plan 2; Station Master's was replaced by D26)
 
 | Skill | Small change |
 |---|---|
 | Retention (Shopping List) | **Second trip**: the last round of a visit shows no list and asks for the first list's items, reusing the shelf and cart. |
-| Sequence (Station Master) | **Staggered arrival**: trains pull in one at a time during study; dispatch order is scored, not enforced. |
+| Sequence (Station Master) | Superseded by D26: Sequence is wrong taps per train before the right station; there is no staggered arrival. |
 | Sequencing (Tiffin Time) | **Numbered dishes**: multi-dish orders show dishes numbered 1-3; serving in that order counts. Scored, not enforced. |
 | Decision-making (Tiffin Time) | Guest types, plus logging which dish is cooked first. |
 | Response speed (Spot Focus) | Log each find; first find timed from the board's first paint, later finds from the previous one. |

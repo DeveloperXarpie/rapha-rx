@@ -9,9 +9,10 @@ import {
   getTodayDifficulty, scoreToLevel,
   getRememberMatchParams, getSpotFocusParams, getMorningRoutineParams, getWordSearchParams,
   getShoppingListParams, getSequenceRepeatParams, getFocusFilterParams,
-  getRecipeBuilderParams, getGardenSequencerParams, getTrainYardParams,
+  getRecipeBuilderParams, getGardenSequencerParams,
   getServeGuestsParams, getMarketMemoryParams, getGardenKeeperParams,
   getClearTheWayParams,
+  type StationMasterParams,
 } from '../lib/dynamicDifficulty';
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import GameShell, { type LevelResult } from '../components/GameShell';
@@ -32,7 +33,7 @@ import GardenSequencer from '../games/executive/GardenSequencer';
 import ServeTheGuests from '../games/executive/ServeTheGuests';
 import ClearTheWay from '../games/executive/ClearTheWay';
 import PicturePostcard from '../games/memory/PicturePostcard';
-import TrainYard from '../games/memory/TrainYard';
+import StationMaster from '../games/memory/TrainYard';
 import MarketMemory from '../games/memory/MarketMemory';
 
 // (all games now use the dynamic difficulty system — no static level imports needed)
@@ -59,7 +60,7 @@ type GameEntry = {
 const GAME_REGISTRY: Record<string, GameEntry> = {
   'remember-match':         { component: RememberMatch,       category: 'memory'    },
   'picture-postcard':       { component: PicturePostcard,     category: 'memory'    },
-  'train-yard':             { component: TrainYard,           category: 'memory'    },
+  'train-yard':             { component: StationMaster,       category: 'memory'    },
   'market-memory':          { component: MarketMemory,        category: 'memory'    },
   'shopping-list-recall':   { component: ShoppingListRecall,  category: 'memory'    },
   'sequence-repeat':        { component: SequenceRepeat,      category: 'memory'    },
@@ -167,7 +168,8 @@ function generateContentForGame(
   }
 
   if (gameId === 'train-yard') {
-    const params = getTrainYardParams(score);
+    // Station Master has no score curve: off the ladder it plays the ladder's first rung.
+    const params = ladderParams(gameId, onLadder ? level : 1) as StationMasterParams;
     return {
       levelConfig: { id: levelId, labelKey: `level.${level}`, params: params as unknown as Record<string, unknown> },
       generatedContent: undefined,

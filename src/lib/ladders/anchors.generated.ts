@@ -3,7 +3,7 @@
  * Do not edit by hand: change the sheet and import it (DIFFICULTY_RULES.md section 1.1).
  */
 
-import type { MarketMemoryDynamicParams, ServeGuestsDynamicParams, SpotFocusDynamicParams } from '../dynamicDifficulty';
+import type { MarketMemoryDynamicParams, ServeGuestsDynamicParams, SpotFocusDynamicParams, StationMasterParams } from '../dynamicDifficulty';
 import type { SheetLadder } from './sheet';
 
 export const MARKET_MEMORY: SheetLadder<MarketMemoryDynamicParams> = {
@@ -55,5 +55,35 @@ export const SERVE_GUESTS: SheetLadder<ServeGuestsDynamicParams> = {
     { level: 15, source: 'claude', note: 'Rules doc sample.', values: { seats: 4, counterSize: 5, minItemsPerGuest: 1, maxItemsPerGuest: 2, guestsPerRound: 8, patienceBaseS: 30, patiencePerItemS: 9, guestMix: { impatient: 0.2, patient: 0.2 }, readyWindowS: 12, cookBand: 'all', respawnMinS: 1.2, respawnMaxS: 2.6 } },
     { level: 23, source: 'claude', note: 'Rules doc sample.', values: { seats: 4, counterSize: 6, minItemsPerGuest: 1, maxItemsPerGuest: 3, guestsPerRound: 10, patienceBaseS: 26, patiencePerItemS: 9, guestMix: { impatient: 0.3, patient: 0.3 }, readyWindowS: 11, cookBand: 'all', respawnMinS: 0.9, respawnMaxS: 2.3 } },
     { level: 30, source: 'claude', note: 'Rules doc sample.', values: { seats: 4, counterSize: 6, minItemsPerGuest: 2, maxItemsPerGuest: 3, guestsPerRound: 12, patienceBaseS: 22, patiencePerItemS: 8, guestMix: { impatient: 0.4, patient: 0.3 }, readyWindowS: 9, cookBand: 'long', respawnMinS: 0.9, respawnMaxS: 2.3 } },
+  ],
+};
+
+export const STATION_MASTER: SheetLadder<StationMasterParams> = {
+  length: 24,
+  anchors: [
+    { level: 1, source: 'claude', note: 'Start of the ladder.', values: { stationCount: 3, signMsPerStation: 2500, retentionHoldMs: 1500, similarColours: false } },
+    { level: 2, source: 'claude', note: 'Study time per station -125 ms.', values: { stationCount: 3, signMsPerStation: 2375, retentionHoldMs: 1500, similarColours: false } },
+    { level: 3, source: 'claude', note: 'Hold +500 ms.', values: { stationCount: 3, signMsPerStation: 2375, retentionHoldMs: 2000, similarColours: false } },
+    { level: 4, source: 'claude', note: 'Study time per station -125 ms.', values: { stationCount: 3, signMsPerStation: 2250, retentionHoldMs: 2000, similarColours: false } },
+    { level: 5, source: 'claude', note: 'Station count +1.', values: { stationCount: 4, signMsPerStation: 2250, retentionHoldMs: 2000, similarColours: false } },
+    { level: 6, source: 'claude', note: 'Study time per station -125 ms.', values: { stationCount: 4, signMsPerStation: 2125, retentionHoldMs: 2000, similarColours: false } },
+    { level: 7, source: 'claude', note: 'Study time per station -125 ms.', values: { stationCount: 4, signMsPerStation: 2000, retentionHoldMs: 2000, similarColours: false } },
+    { level: 8, source: 'claude', note: 'Hold +500 ms.', values: { stationCount: 4, signMsPerStation: 2000, retentionHoldMs: 2500, similarColours: false } },
+    { level: 9, source: 'claude', note: 'Study time per station -125 ms.', values: { stationCount: 4, signMsPerStation: 1875, retentionHoldMs: 2500, similarColours: false } },
+    { level: 10, source: 'claude', note: 'Station count +1.', values: { stationCount: 5, signMsPerStation: 1875, retentionHoldMs: 2500, similarColours: false } },
+    { level: 11, source: 'claude', note: 'Study time per station -125 ms.', values: { stationCount: 5, signMsPerStation: 1750, retentionHoldMs: 2500, similarColours: false } },
+    { level: 12, source: 'claude', note: 'Hold +500 ms.', values: { stationCount: 5, signMsPerStation: 1750, retentionHoldMs: 3000, similarColours: false } },
+    { level: 13, source: 'claude', note: 'Study time per station -125 ms.', values: { stationCount: 5, signMsPerStation: 1625, retentionHoldMs: 3000, similarColours: false } },
+    { level: 14, source: 'claude', note: 'Station count +1.', values: { stationCount: 6, signMsPerStation: 1625, retentionHoldMs: 3000, similarColours: false } },
+    { level: 15, source: 'claude', note: 'Study time per station -125 ms.', values: { stationCount: 6, signMsPerStation: 1500, retentionHoldMs: 3000, similarColours: false } },
+    { level: 16, source: 'claude', note: 'Study time per station -125 ms.', values: { stationCount: 6, signMsPerStation: 1375, retentionHoldMs: 3000, similarColours: false } },
+    { level: 17, source: 'claude', note: 'Hold +500 ms.', values: { stationCount: 6, signMsPerStation: 1375, retentionHoldMs: 3500, similarColours: false } },
+    { level: 18, source: 'claude', note: 'Study time per station -125 ms.', values: { stationCount: 6, signMsPerStation: 1250, retentionHoldMs: 3500, similarColours: false } },
+    { level: 19, source: 'claude', note: 'Station count +1.', values: { stationCount: 7, signMsPerStation: 1250, retentionHoldMs: 3500, similarColours: false } },
+    { level: 20, source: 'claude', note: 'Study time per station -125 ms.', values: { stationCount: 7, signMsPerStation: 1125, retentionHoldMs: 3500, similarColours: false } },
+    { level: 21, source: 'claude', note: 'Hold +500 ms.', values: { stationCount: 7, signMsPerStation: 1125, retentionHoldMs: 4000, similarColours: false } },
+    { level: 22, source: 'claude', note: 'Study time per station -125 ms.', values: { stationCount: 7, signMsPerStation: 1000, retentionHoldMs: 4000, similarColours: false } },
+    { level: 23, source: 'claude', note: 'Station count +1.', values: { stationCount: 8, signMsPerStation: 1000, retentionHoldMs: 4000, similarColours: false } },
+    { level: 24, source: 'claude', note: 'Sign floor 875, not the spec\'s 1000, so every level changes one knob.', values: { stationCount: 8, signMsPerStation: 875, retentionHoldMs: 4000, similarColours: false } },
   ],
 };

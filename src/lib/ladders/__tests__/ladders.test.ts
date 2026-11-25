@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as MM from '../marketMemory';
 import * as SF from '../spotFocus';
 import * as SG from '../serveGuests';
+import * as SM from '../stationMaster';
 import { isLadderGame, ladderLength, ladderParams, LADDER_VERSION } from '../index';
 import { COOK_BANDS } from '../../../games/executive/ServeTheGuests/model';
 
@@ -11,12 +12,12 @@ function eachLevel<T>(rows: T[], check: (row: T, prev: T | undefined, level: num
 }
 
 describe('ladder index', () => {
-  it('knows the three ladder games and their lengths', () => {
-    expect(isLadderGame('market-memory') && isLadderGame('spot-focus') && isLadderGame('serve-guests')).toBe(true);
-    expect(isLadderGame('train-yard')).toBe(false);
-    expect([ladderLength('market-memory'), ladderLength('spot-focus'), ladderLength('serve-guests')])
-      .toEqual([20, 24, 30]);
-    expect(LADDER_VERSION).toBe('0.2');
+  it('knows the four ladder games and their lengths', () => {
+    expect(['market-memory', 'spot-focus', 'serve-guests', 'train-yard'].every(isLadderGame)).toBe(true);
+    expect(isLadderGame('garden-sequencer')).toBe(false);
+    expect([ladderLength('market-memory'), ladderLength('spot-focus'), ladderLength('serve-guests'), ladderLength('train-yard')])
+      .toEqual([20, 24, 30, 24]);
+    expect(LADDER_VERSION).toBe('0.3');
   });
   it('clamps a level to the ladder', () => {
     expect(ladderParams('spot-focus', 0)).toEqual(SF.LADDER[0]);
@@ -25,7 +26,7 @@ describe('ladder index', () => {
 });
 
 describe('every ladder keeps its anchors verbatim', () => {
-  it.each([['market-memory', MM], ['spot-focus', SF], ['serve-guests', SG]] as const)('%s', (_id, mod) => {
+  it.each([['market-memory', MM], ['spot-focus', SF], ['serve-guests', SG], ['train-yard', SM]] as const)('%s', (_id, mod) => {
     for (const a of mod.ANCHORS) expect(mod.LADDER[a.level - 1]).toEqual(a.values);
   });
 });
@@ -159,4 +160,33 @@ describe('Tiffin guardrails (DIFFICULTY_RULES 3.5)', () => {
     expect([1, 8, 15, 23, 30].map((l) => [at(l).respawnMinS, at(l).respawnMaxS]))
       .toEqual([[2.5, 4], [1.5, 3], [1.2, 2.6], [0.9, 2.3], [0.9, 2.3]]);
   });
+});
+
+describe('Station Master guardrails (DIFFICULTY_RULES 3.2, spec section 7)', () => {
+  it('stays within hard limits', () => eachLevel(SM.LADDER, (r, _p, level) => {
+    expect(r.stationCount, `level ${level}`).toBeGreaterThanOrEqual(3);
+    expect(r.stationCount, `level ${level}`).toBeLessThanOrEqual(8);
+    expect(r.signMsPerStation, `level ${level}`).toBeGreaterThanOrEqual(750);
+    expect(r.signMsPerStation, `level ${level}`).toBeLessThanOrEqual(3000);
+    expect(r.retentionHoldMs, `level ${level}`).toBeGreaterThanOrEqual(1000);
+    expect(r.retentionHoldMs, `level ${level}`).toBeLessThanOrEqual(6000);
+  }));
+  it('similar colours only with four stations or fewer', () => eachLevel(SM.LADDER, (r, _p, level) => {
+    if (r.similarColours) expect(r.stationCount, `level ${level}`).toBeLessThanOrEqual(4);
+  }));
+  it('never gets easier, and adds at most one station a level', () => eachLevel(SM.LADDER, (r, p, level) => {
+    if (!p) return;
+    expect(r.stationCount - p.stationCount, `level ${level}`).toBeGreaterThanOrEqual(0);
+    expect(r.stationCount - p.stationCount, `level ${level}`).toBeLessThanOrEqual(1);
+    expect(r.signMsPerStation, `level ${level}`).toBeLessThanOrEqual(p.signMsPerStation);
+    expect(r.retentionHoldMs, `level ${level}`).toBeGreaterThanOrEqual(p.retentionHoldMs);
+  }));
+  it('changes exactly one knob a level, so no level equals its predecessor', () => eachLevel(SM.LADDER, (r, p, level) => {
+    if (!p) return;
+    const changed = (Object.keys(r) as (keyof typeof r)[]).filter((k) => r[k] !== p[k]);
+    expect(changed.length, `level ${level}: ${changed.join(', ')}`).toBe(1);
+    expect(r, `level ${level}`).not.toEqual(p);
+    expect(r.signMsPerStation, `level ${level}`).toBeGreaterThanOrEqual(p.signMsPerStation - 125);
+    expect(r.retentionHoldMs, `level ${level}`).toBeLessThanOrEqual(p.retentionHoldMs + 500);
+  }));
 });

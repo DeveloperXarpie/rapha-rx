@@ -25,6 +25,9 @@ export const THRESHOLDS = {
   /** ...and clears at this share served with at most this many walkouts. */
   serveGuestsClearAt: 0.8,
   serveGuestsClearMaxWalkouts: 1,
+  /** Station Master fails under this share of trains sent right first time, clears at the next. */
+  stationMasterFailBelow: 0.5,
+  stationMasterClearAt: 0.75,
 } as const;
 
 const ratio = (part: number, whole: number) => (whole > 0 ? part / whole : 1);
@@ -60,12 +63,18 @@ export function serveGuestsOutcome(m: {
     ? 'clear' : 'hold';
 }
 
+export function stationMasterOutcome(m: { firstTryCorrect: number; totalTrains: number }): RoundOutcome {
+  const share = ratio(m.firstTryCorrect, m.totalTrains);
+  if (share < THRESHOLDS.stationMasterFailBelow) return 'fail';
+  return share >= THRESHOLDS.stationMasterClearAt ? 'clear' : 'hold';
+}
+
 /*
- * The games whose failed round replays the same level (owner, 2026-11-18). Station
- * Master and Garden Keeper already report losses and keep today's step-down until
- * plan 3's ladder movement rule (DIFFICULTY_RULES X1) replaces both.
+ * The games whose failed round replays the same level (owner, 2026-11-18; Station
+ * Master added with its revamp). Garden Keeper still reports losses and keeps today's
+ * step-down until plan 3's ladder movement rule (DIFFICULTY_RULES X1) replaces it.
  */
-const SAME_LEVEL_ON_FAIL = new Set(['market-memory', 'spot-focus', 'serve-guests']);
+const SAME_LEVEL_ON_FAIL = new Set(['market-memory', 'spot-focus', 'serve-guests', 'train-yard']);
 
 export function keepsLevelOnFail(gameId: string): boolean {
   return SAME_LEVEL_ON_FAIL.has(gameId);

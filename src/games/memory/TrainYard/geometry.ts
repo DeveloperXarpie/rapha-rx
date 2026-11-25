@@ -1,208 +1,164 @@
 /**
- * Board geometry, in the handoff's fixed 800px design-pixel space. The whole game is laid
- * out at these coordinates and scaled to the viewport with a single transform.
+ * Station Master board geometry, in the background's own pixel space (941 x 1672), taken
+ * from the art reference. The whole board is laid out at these coordinates and scaled to
+ * the play box with `fitBoard`.
  */
 
-import { SCENERY_SPRITES, STATION_SPRITES, STATION_TUNNEL, TRAIN_SPRITES } from './sprites';
-
-export const HUD_H = 96;
-export const BOARD_W = 800;
-export const BOARD_H = 1180;
-export const CANVAS_W = BOARD_W;
-export const CANVAS_H = HUD_H + BOARD_H;
-
-/** The four shared columns. Lane i and station i sit on the same vertical. */
-export const COL_X = [186, 326, 466, 606];
+export const CANVAS_W = 941;
+export const CANVAS_H = 1672;
 
 /**
- * The whole run sits 80-90px higher than the handoff's, which put the station row deep in
- * the board and parked the waiting trains flush against its bottom edge. The crossing band
- * keeps its exact 285px height and the spur its 193px, so the lattice geometry is unchanged;
- * only the lane run is shortened, and the trains now clear the board's bottom by 90px.
- *
- * The board itself stays 1180 tall: the painted plate can only give up 295 rows of empty
- * grass, which puts its own floor at 1171, so there is nothing to gain by shortening it.
+ * The band that must stay on screen: the header buttons (35..911) and the outer station
+ * hit areas (40..900) with a little air. Trees, bushes and the board's edge grass may be
+ * cropped on a narrow phone.
  */
-export const MOUTH_Y = 272;
-export const ZIG_TOP = 465;
-export const ZIG_BOT = 750;
-export const LANE_Y = 1022;
+export const SAFE_X = [30, 911] as const;
+
+/** Edge colours of the background art, for the leftover height above and below. */
+export const GROUND = { top: '#53BDFD', bottom: '#86BF10' } as const;
+
+export interface Box { x: number; y: number; w: number; h: number }
+
+/** Top-left boxes of the three header pieces, from the sprite sizes in manifest.json. */
+export const HEADER = {
+  back: { x: 35, y: 34, w: 100, h: 103 },
+  pill: { x: 190, y: 30, w: 560, h: 140 },
+  sound: { x: 809, y: 33, w: 102, h: 104 },
+} as const satisfies Record<string, Box>;
 
 /**
- * Track bed widths. The handoff's SVG track used 26 and 17; the raster tile's sleeper
- * period is narrower relative to its width, so the beds are scaled up to keep the art's
- * own proportions. The ratio between the two - and so the narrow "waist" each column takes
- * as it crosses the band - is preserved.
+ * Invisible tap areas for the two header buttons. The sprites are about 38 CSS px on a
+ * 360 x 640 phone, so each button reaches inward and down to 210 design px square, which
+ * is 80 CSS px at that fit. They stop where the back row's hit areas start (y = 210).
  */
-export const BED_MAIN = 40;
-export const BED_CROSS = 24;
+export const HEADER_HIT = {
+  back: { x: SAFE_X[0], y: 0, w: 210, h: 210 },
+  sound: { x: SAFE_X[1] - 210, y: 0, w: 210, h: 210 },
+} as const satisfies Record<string, Box>;
+
+/** Where the branch tracks meet the stem. */
+export const JUNCTION = { x: 470, y: 1065 } as const;
+/** Centre of the waiting engine (engine sprites are about 127 x 216). */
+export const TRAIN_WAIT = { x: 470, y: 1440 } as const;
+/** Centres of the two signals, either side of the stem. */
+export const SIGNALS = [{ x: 345, y: 1160 }, { x: 595, y: 1160 }] as const;
+
+/** Station sprite draw size (manifest.json: station-*.png are 178-184 x 193-195). */
+export const STATION_SPRITE = { w: 184, h: 195 } as const;
+/** The painted flowers hang a little below the arch's mouth. */
+export const SPRITE_BELOW_MOUTH = 14;
 
 /**
- * The verticals overrun the crossing band by this much. Raster segments have square ends,
- * and the wider verticals paint over the diagonals' butt joints.
+ * Row mouths (bottom of the arch). Back row is row 0, front row is row 1. The back row
+ * sits low enough that its hit areas start below the header buttons' (HEADER_HIT).
  */
-const JOINT_OVERLAP = 12;
+const ROW_Y = [401, 685] as const;
+/** Column pitch. 215 design px is 82 CSS px at the 0.383 a 360 x 640 box gives. */
+const PITCH = 215;
+const MID = CANVAS_W / 2;
+/** Where the branch turns from the diagonal to the vertical run into the mouth. */
+const BEND_Y = 800;
 
-export interface Segment {
-  key: string;
-  /** Centre of the segment, where its div is anchored. */
-  cx: number;
-  cy: number;
-  /** Length along the rail, and bed width across it. */
-  length: number;
-  bed: number;
-  /** Rotation that turns the vertical track tile onto this segment. */
-  angleDeg: number;
+export interface StationSlot {
+  /** Centre-bottom of the arch, i.e. the track's mouth. */
+  x: number;
+  y: number;
+  /** The tap HIT AREA, not the sprite. The sprite is drawn inside it, centred. */
+  w: number;
+  h: number;
+  row: 0 | 1;
 }
 
-function seg(key: string, x0: number, y0: number, x1: number, y1: number, bed: number): Segment {
-  const dx = x1 - x0;
-  const dy = y1 - y0;
-  const length = Math.hypot(dx, dy) || 1;
-  return {
-    key,
-    cx: (x0 + x1) / 2,
-    cy: (y0 + y1) / 2,
-    length,
-    bed,
-    // The tile is drawn running down the +y axis. CSS rotate(t) maps (0,1) to
-    // (-sin t, cos t), so the rotation that puts it on (dx, dy) is atan2(-dx, dy).
-    angleDeg: (Math.atan2(-dx, dy) * 180) / Math.PI,
-  };
+/** `n` columns centred on the canvas, `PITCH` apart. */
+function columns(n: number): number[] {
+  return Array.from({ length: n }, (_, i) => MID + (i - (n - 1) / 2) * PITCH);
+}
+
+function slot(x: number, row: 0 | 1): StationSlot {
+  return { x, y: ROW_Y[row], w: PITCH, h: PITCH, row };
 }
 
 /**
- * All 24 segments, diagonals first so the verticals paint over their ends.
- *
- * Four of the sixteen "diagonals" are degenerate - lane i to station i runs straight down
- * its own column - which is what gives each column its narrow waist through the band. That
- * is deliberate, not a bug to tidy away.
+ * Where each count sits. Back-row stations always share a column with a front-row one, so
+ * their track runs through that column. 5-8 split (spec 9, our call): 2+3, 3+3, 3+4, 4+4.
+ * Seven cannot be centred in both rows on a four-column grid that has to stay 215 apart,
+ * so its back row takes the three left columns.
  */
-export const CROSS_SEGMENTS: Segment[] = (() => {
-  const out: Segment[] = [];
-  for (let lane = 0; lane < 4; lane++) {
-    for (let st = 0; st < 4; st++) {
-      out.push(seg(`x-${lane}-${st}`, COL_X[lane], ZIG_BOT, COL_X[st], ZIG_TOP, BED_CROSS));
-    }
+export function stationLayout(count: number): StationSlot[] {
+  if (!Number.isInteger(count) || count < 3 || count > 8) {
+    throw new RangeError(`Station Master plays 3-8 stations, got ${count}`);
   }
-  return out;
-})();
+  if (count <= 4) return columns(count).map((x) => slot(x, 1));
 
-export const MAIN_SEGMENTS: Segment[] = COL_X.flatMap((x, i) => [
-  seg(`lane-${i}`, x, LANE_Y, x, ZIG_BOT - JOINT_OVERLAP, BED_MAIN),
-  seg(`spur-${i}`, x, ZIG_TOP + JOINT_OVERLAP, x, MOUTH_Y, BED_MAIN),
-]);
-
-/**
- * The route a train takes: lane vertical, one diagonal, station spur. Fed to offset-path,
- * so the train visibly stays on drawn rails the whole way.
- */
-export function pathFor(lane: number, station: number): string {
-  const x0 = COL_X[lane];
-  const x1 = COL_X[station];
-  return `M ${x0} ${LANE_Y} L ${x0} ${ZIG_BOT} L ${x1} ${ZIG_TOP} L ${x1} ${MOUTH_Y}`;
+  const three = columns(3);
+  const four = columns(4);
+  switch (count) {
+    case 5: return [slot(three[0], 0), slot(three[2], 0), ...three.map((x) => slot(x, 1))];
+    case 6: return [...three.map((x) => slot(x, 0)), ...three.map((x) => slot(x, 1))];
+    case 7: return [...four.slice(0, 3).map((x) => slot(x, 0)), ...four.map((x) => slot(x, 1))];
+    default: return [...four.map((x) => slot(x, 0)), ...four.map((x) => slot(x, 1))];
+  }
 }
 
-// ─── Station boxes ────────────────────────────────────────────────────────────
+/**
+ * The tap box in canvas px. It is centred on the sprite, which sits `SPRITE_BELOW_MOUTH`
+ * below the mouth.
+ */
+export function slotBox(s: StationSlot): { left: number; top: number; width: number; height: number } {
+  const cy = s.y + SPRITE_BELOW_MOUTH - STATION_SPRITE.h / 2;
+  return { left: s.x - s.w / 2, top: cy - s.h / 2, width: s.w, height: s.h };
+}
+
+/** Polyline from the junction out along the diagonal, then straight up into the mouth. */
+export function trackPath(s: StationSlot): { x: number; y: number }[] {
+  return [{ x: JUNCTION.x, y: JUNCTION.y }, { x: s.x, y: BEND_Y }, { x: s.x, y: s.y }];
+}
+
+/** Engine draw size: the sprites are about 127 x 216, drawn at 0.85. */
+export const ENGINE = { w: 108, h: 184 } as const;
+/** Where a new engine starts: just below the bottom edge, on the stem. */
+export const ENGINE_START = { x: TRAIN_WAIT.x, y: CANVAS_H + ENGINE.h / 2 } as const;
+/** How far the engine's centre stops below a mouth, so its nose sits in the arch. */
+const ENGINE_STOP_BELOW_MOUTH = ENGINE.h / 2 - 12;
+
+type Point = { x: number; y: number };
+
+function length(points: readonly Point[]): number {
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    total += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+  }
+  return total;
+}
+
+/** An SVG / CSS `path()` string through the points. */
+export function svgPath(points: readonly Point[]): string {
+  return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+}
+
+/** The stem the engine arrives on and waits on, from below the board to the junction. */
+export const STEM: readonly Point[] = [ENGINE_START, TRAIN_WAIT, JUNCTION];
 
 /**
- * Stations are sized by height and anchored by their base, so all four tunnel mouths land
- * on the same line whatever each crop's aspect. The base sits just below MOUTH_Y, which
- * puts the tunnel opening around the point where a train's run ends.
+ * An engine's whole route to one station, as one path the board moves the engine along
+ * by distance: in from below the board, wait at the signals, up the branch, stop at the
+ * mouth, then on into the arch (where the station sprite hides it).
+ *
+ * Every route starts with the same stem, so `waitAt` is the same distance on all of them
+ * and on `STEM`: swapping the path while the engine waits does not move it.
  */
-export const STATION_H = 132;
-export const STATION_BASE_Y = MOUTH_Y + 26;
-
-export interface Box { left: number; top: number; width: number; height: number }
-
-export function stationBox(column: number, paletteIndex: number): Box {
-  const sprite = STATION_SPRITES[paletteIndex];
-  const width = STATION_H * (sprite.w / sprite.h);
+export function engineRoute(s: StationSlot): { d: string; waitAt: number; stopAt: number; intoAt: number } {
+  const stop = { x: s.x, y: s.y + ENGINE_STOP_BELOW_MOUTH };
+  const into = { x: s.x, y: s.y - ENGINE.h / 2 };
+  const toWait = [ENGINE_START, TRAIN_WAIT];
+  const toStop = [...toWait, ...trackPath(s).slice(0, -1), stop];
   return {
-    left: COL_X[column] - width / 2,
-    top: STATION_BASE_Y - STATION_H,
-    width,
-    height: STATION_H,
+    d: svgPath([...toStop, into]),
+    waitAt: length(toWait),
+    stopAt: length(toStop),
+    intoAt: length([...toStop, into]),
   };
 }
 
-/** Absolute y of a station's tunnel opening, for sanity-checking the arrival point. */
-export function tunnelSpan(): { top: number; bottom: number } {
-  const top = STATION_BASE_Y - STATION_H;
-  return {
-    top: top + STATION_H * STATION_TUNNEL.top,
-    bottom: top + STATION_H * STATION_TUNNEL.bottom,
-  };
-}
-
-// ─── Train box ────────────────────────────────────────────────────────────────
-
-export const TRAIN_W = 62;
-export const TRAIN_H = Math.round(TRAIN_W * (TRAIN_SPRITES[0].h / TRAIN_SPRITES[0].w));
-
-// ─── Fixed furniture ──────────────────────────────────────────────────────────
-
-export const BANNER = { left: 156, top: 18, width: 488 };
-export const RESET_BTN = { left: 60, top: 760, width: 104, height: 96 };
-
-/**
- * The band that must stay on screen on any viewport, however narrow. Everything outside
- * it is grass and scenery - trees, the house, the water tower - which the fit may crop
- * rather than shrink the board. RESET is the left-most thing a resident has to reach, so
- * that is as far in as the left edge can come; the right is mirrored because the board is
- * centred in its box.
- *
- * RESET sat at x14 until the Sep-17 phone pass, which is all but the whole canvas and left
- * a phone nothing to crop: the board stayed width-bound and drew short, with a band of
- * leftover above the HUD and below the yard. At x60 - with the hearts moved to match, they
- * are the only other thing out here - the board fills the height of any box down to 0.53
- * wide-to-tall, which covers a phone in a browser. A narrower box still letterboxes, and
- * the stage paints what is left with the board's own scrimmed art.
- *
- * Move RESET further in and more of a tall phone fills. lib/__tests__/boardFit.test.ts
- * holds the promise that nothing inside this band is ever cropped.
- */
-export const SAFE_X = [RESET_BTN.left, CANVAS_W - RESET_BTN.left] as const;
-
-/** Edge colours of board-grass.webp, used to fill any height the board does not cover. */
-export const GROUND = { top: '#95BD1D', bottom: '#8CB81B' } as const;
-export const BLIND = { top: 132, height: 310, lift: 442 };
-
-export type SceneryKind = keyof typeof SCENERY_SPRITES;
-
-export interface SceneryPlacement { kind: SceneryKind; left: number; top: number; height: number }
-
-/**
- * Props layered on top of the board plate.
- *
- * The plate paints its own trees, rocks, flowers, house, water tower, crates, fence and two
- * signals down both edges, so nothing here duplicates them - the overlay only fills the gaps
- * between adjacent columns, centred on 256, 396 and 536. Every plate prop sits at x < 176 or
- * x > 643, which is what makes those gaps safe.
- *
- * The crossing band (y 465-750) stays clear so the lattice stays readable, and scenery never
- * takes taps. There is no apron left above the station roofs now that the run has moved up,
- * so the props that sat there are gone.
- */
-export const SCENERY: SceneryPlacement[] = [
-  // Between the spurs, above the crossing band
-  { kind: 'signal',     left: 243, top: 300, height:  64 },
-  { kind: 'lever',      left: 240, top: 390, height:  44 },
-  { kind: 'signal',     left: 383, top: 320, height:  64 },
-  { kind: 'lever',      left: 382, top: 402, height:  44 },
-  { kind: 'signal',     left: 523, top: 300, height:  64 },
-  { kind: 'bush',       left: 518, top: 392, height:  32 },
-
-  // Between the lanes, below the crossing band
-  { kind: 'signal',     left: 243, top: 772, height:  64 },
-  { kind: 'lever',      left: 240, top: 862, height:  44 },
-  { kind: 'bush',       left: 238, top: 942, height:  32 },
-  { kind: 'signal',     left: 383, top: 792, height:  64 },
-  { kind: 'lever',      left: 382, top: 902, height:  44 },
-  { kind: 'flowers',    left: 376, top: 998, height:  40 },
-  { kind: 'signal',     left: 523, top: 772, height:  64 },
-  { kind: 'lever',      left: 520, top: 872, height:  44 },
-  { kind: 'bush',       left: 518, top: 950, height:  32 },
-  { kind: 'bush',       left: 238, top:1096, height:  32 },
-  { kind: 'flowers',    left: 516, top:1090, height:  40 },
-];
+/** The stem's wait distance, the same number `engineRoute` gives for every station. */
+export const WAIT_AT = ENGINE_START.y - TRAIN_WAIT.y;

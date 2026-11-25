@@ -10,7 +10,7 @@
  */
 
 import type {
-  MarketMemoryDynamicParams, ServeGuestsDynamicParams, SpotFocusDynamicParams,
+  MarketMemoryDynamicParams, ServeGuestsDynamicParams, SpotFocusDynamicParams, StationMasterParams,
 } from '../dynamicDifficulty';
 import { fillLadder, type Anchor, type AnchorSource, type FieldSpec } from './fill';
 
@@ -32,6 +32,8 @@ export interface Column {
   options?: string[];
   /** Shown for reading and computed from the others; never imported. */
   derived?: boolean;
+  /** How a derived column is worked out in the workbook: the columns it combines, and how. */
+  formula?: { from: string[]; op: '+' | '*' };
   note?: string;
 }
 
@@ -150,7 +152,7 @@ export const SPOT_FOCUS_SHEET: GameSheet<SpotFocusDynamicParams> = {
     { header: 'bold', unit: 'count', min: 0, direction: 'none', note: 'An object from another family.' },
     { header: 'medium', unit: 'count', min: 0, direction: 'none', note: 'Another member of the family.' },
     { header: 'subtle', unit: 'count', min: 0, max: 7, direction: 'up', note: 'The near-identical twin. May drop by 1 when the grid grows.' },
-    { header: 'differences', unit: 'count', min: 1, step: 1, direction: 'up', derived: true, note: 'bold + medium + subtle; at most 40% of the cards.' },
+    { header: 'differences', unit: 'count', min: 1, step: 1, direction: 'up', derived: true, formula: { from: ['bold', 'medium', 'subtle'], op: '+' }, note: 'bold + medium + subtle; at most 40% of the cards.' },
   ],
   spec: {
     gridCols: { kind: 'switch' },
@@ -224,7 +226,36 @@ export const SERVE_GUESTS_SHEET: GameSheet<ServeGuestsDynamicParams> = {
   }),
 };
 
-export const GAME_SHEETS = [MARKET_MEMORY_SHEET, SPOT_FOCUS_SHEET, SERVE_GUESTS_SHEET] as const;
+export const STATION_MASTER_SHEET: GameSheet<StationMasterParams> = {
+  gameId: 'train-yard',
+  tab: 'Station Master',
+  title: 'Station Master (train-yard)',
+  rules: 'DIFFICULTY_RULES.md section 3.2',
+  later: 'Similar colours only at 4 stations or fewer, until close-hue art exists for the larger boards.',
+  columns: [
+    { header: 'stationCount', unit: 'stations', min: 3, max: 8, step: 1, direction: 'up' },
+    { header: 'signMsPerStation', unit: 'ms', min: 750, max: 3000, step: 125, direction: 'down', note: 'Study time per station, so a bigger board keeps study fair.' },
+    { header: 'retentionHoldMs', unit: 'ms', min: 1000, max: 6000, step: 500, direction: 'up', note: 'Grey hold before the first tap.' },
+    { header: 'similarColours', unit: 'on/off', direction: 'order', options: ['off', 'on'], note: 'Close warm hues. Only at 4 stations or fewer.' },
+    { header: 'studyMs', unit: 'ms', direction: 'none', derived: true, formula: { from: ['stationCount', 'signMsPerStation'], op: '*' }, note: 'stationCount x signMsPerStation.' },
+  ],
+  spec: {
+    stationCount: { kind: 'step', step: 1 },
+    signMsPerStation: { kind: 'step', step: 125 },
+    retentionHoldMs: { kind: 'step', step: 500 },
+    similarColours: { kind: 'switch' },
+  },
+  toCells: (v) => ({
+    stationCount: v.stationCount, signMsPerStation: v.signMsPerStation, retentionHoldMs: v.retentionHoldMs,
+    similarColours: onOff(v.similarColours), studyMs: v.stationCount * v.signMsPerStation,
+  }),
+  fromCells: (r) => ({
+    stationCount: r.int('stationCount'), signMsPerStation: r.int('signMsPerStation'),
+    retentionHoldMs: r.int('retentionHoldMs'), similarColours: r.onOff('similarColours'),
+  }),
+};
+
+export const GAME_SHEETS = [MARKET_MEMORY_SHEET, SPOT_FOCUS_SHEET, SERVE_GUESTS_SHEET, STATION_MASTER_SHEET] as const;
 
 // ─── Conversions ──────────────────────────────────────────────────────────────
 
@@ -339,6 +370,7 @@ const EXPORT_NAME: Record<string, { name: string; type: string }> = {
   'market-memory': { name: 'MARKET_MEMORY', type: 'MarketMemoryDynamicParams' },
   'spot-focus': { name: 'SPOT_FOCUS', type: 'SpotFocusDynamicParams' },
   'serve-guests': { name: 'SERVE_GUESTS', type: 'ServeGuestsDynamicParams' },
+  'train-yard': { name: 'STATION_MASTER', type: 'StationMasterParams' },
 };
 
 /** A value as TypeScript: object keys bare, strings single-quoted, as the codebase writes them. */
@@ -349,7 +381,7 @@ function literal(v: unknown): string {
   return `{ ${Object.entries(v).map(([k, x]) => `${k}: ${literal(x)}`).join(', ')} }`;
 }
 
-/** The contents of `anchors.generated.ts` for the three ladders, keyed by game id. */
+/** The contents of `anchors.generated.ts` for the ladders, keyed by game id. */
 export function renderGenerated(ladders: Record<string, SheetLadder<object>>): string {
   const blocks = GAME_SHEETS.map((sheet) => {
     const { name, type } = EXPORT_NAME[sheet.gameId];
@@ -375,7 +407,7 @@ export function renderGenerated(ladders: Record<string, SheetLadder<object>>): s
     ' * Do not edit by hand: change the sheet and import it (DIFFICULTY_RULES.md section 1.1).',
     ' */',
     '',
-    "import type { MarketMemoryDynamicParams, ServeGuestsDynamicParams, SpotFocusDynamicParams } from '../dynamicDifficulty';",
+    "import type { MarketMemoryDynamicParams, ServeGuestsDynamicParams, SpotFocusDynamicParams, StationMasterParams } from '../dynamicDifficulty';",
     "import type { SheetLadder } from './sheet';",
     '',
     blocks.join('\n\n'),

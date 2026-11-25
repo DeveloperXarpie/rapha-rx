@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  marketMemoryOutcome, spotFocusOutcome, serveGuestsOutcome, shouldAdjustDifficulty, keepsLevelOnFail,
+  marketMemoryOutcome, spotFocusOutcome, serveGuestsOutcome, stationMasterOutcome,
+  shouldAdjustDifficulty, keepsLevelOnFail,
 } from '../roundOutcome';
 
 describe('Shopping List outcome (DIFFICULTY_RULES 3.1)', () => {
@@ -40,6 +41,21 @@ describe('Tiffin outcome (DIFFICULTY_RULES 3.5)', () => {
     expect(serveGuestsOutcome({ itemsServed: 0, itemsRequested: 0, walkouts: 0 })).toBe('clear'));
 });
 
+describe('Station Master outcome (spec 4.3)', () => {
+  it('clears at 75% first-try', () => {
+    expect(stationMasterOutcome({ firstTryCorrect: 3, totalTrains: 4 })).toBe('clear');
+    expect(stationMasterOutcome({ firstTryCorrect: 4, totalTrains: 4 })).toBe('clear');
+  });
+  it('holds from half up to the clear bar', () => {
+    expect(stationMasterOutcome({ firstTryCorrect: 2, totalTrains: 4 })).toBe('hold');
+    expect(stationMasterOutcome({ firstTryCorrect: 4, totalTrains: 8 })).toBe('hold');
+  });
+  it('fails under half', () => {
+    expect(stationMasterOutcome({ firstTryCorrect: 1, totalTrains: 4 })).toBe('fail');
+    expect(stationMasterOutcome({ firstTryCorrect: 3, totalTrains: 8 })).toBe('fail');
+  });
+});
+
 describe('difficulty after a round', () => {
   it('moves the plan-2 games only on a clear', () => {
     expect(keepsLevelOnFail('market-memory')).toBe(true);
@@ -48,9 +64,15 @@ describe('difficulty after a round', () => {
     expect(shouldAdjustDifficulty({ gameId: 'spot-focus', completed: true, outcome: 'hold', secondTrip: false })).toBe(false);
     expect(shouldAdjustDifficulty({ gameId: 'spot-focus', completed: true, outcome: 'clear', secondTrip: false })).toBe(true);
   });
-  it('leaves other games as they were', () => {
-    expect(shouldAdjustDifficulty({ gameId: 'train-yard', completed: false, outcome: undefined, secondTrip: false })).toBe(true);
-    expect(shouldAdjustDifficulty({ gameId: 'train-yard', completed: true, outcome: undefined, secondTrip: false })).toBe(true);
+  it('moves Station Master only on a clear', () => {
+    expect(keepsLevelOnFail('train-yard')).toBe(true);
+    expect(shouldAdjustDifficulty({ gameId: 'train-yard', completed: true, outcome: 'fail', secondTrip: false })).toBe(false);
+    expect(shouldAdjustDifficulty({ gameId: 'train-yard', completed: true, outcome: 'hold', secondTrip: false })).toBe(false);
+    expect(shouldAdjustDifficulty({ gameId: 'train-yard', completed: true, outcome: 'clear', secondTrip: false })).toBe(true);
+  });
+  it('leaves Garden Keeper as it was', () => {
+    expect(shouldAdjustDifficulty({ gameId: 'garden-keeper', completed: false, outcome: undefined, secondTrip: false })).toBe(true);
+    expect(shouldAdjustDifficulty({ gameId: 'garden-keeper', completed: true, outcome: undefined, secondTrip: false })).toBe(true);
   });
   it('never moves difficulty on a second trip', () =>
     expect(shouldAdjustDifficulty({ gameId: 'market-memory', completed: true, outcome: 'clear', secondTrip: true })).toBe(false));

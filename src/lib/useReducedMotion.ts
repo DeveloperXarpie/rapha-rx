@@ -5,9 +5,6 @@ import { useSyncExternalStore } from 'react';
  *
  * Subscribing rather than reading into state in an effect keeps the first render correct
  * and avoids the cascading re-render that `setState` inside an effect causes.
- *
- * TrainYard carries its own private copy of this subscription; folding it onto this hook is
- * a separate tidy-up.
  */
 const QUERY = '(prefers-reduced-motion: reduce)';
 

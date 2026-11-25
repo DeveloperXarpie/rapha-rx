@@ -30,7 +30,7 @@ The redesign covers:
 8. Copy changes: "prescription" removed from the app. **[Draft]**
 9. A comparison against a demographic, shown after 10 levels. **[Draft]**
 10. Skill scoring: twelve skills, two per game, each with one measure. **[Draft]**
-    Skills and measures stay as drafted; small game changes capture the ones the games cannot produce today (D24).
+    Skills and measures stay as drafted, except Station Master's two measures, redefined by D26; small game changes capture the ones the games cannot produce today (D24).
 
 ### Non-goals
 
@@ -56,15 +56,16 @@ _TBD_
 | D14 | The 10-minute summary shows **only the skills of the games played in that category session**: 2 rings if one game was played, 4 if both. The overall average covers only those skills. | [Chat] |
 | D15 | **Garden Keeper leaves the six games** and gets no changes; it is not part of the core prescription. Its Attention slot goes to **Baggage Sort**, a new game to be designed and built later. | [Owner] |
 | D16 | **No separate end-of-session Retention question screen** is built for Shopping List. Retention is captured inside the game by a small change (7.1a). | [Owner] |
-| D17 | **No new Sequence mechanic** for Station Master. Sequence is captured by a small change to the existing game (7.1a). | [Owner] |
+| D17 | **No new Sequence mechanic** for Station Master. Sequence is captured by a small change to the existing game (7.1a). **Superseded by D26 (2026-11-24): Sequence is now wrong taps per train; there is no arrival-order mechanic.** | [Owner] |
 | D18 | **No new Sequencing mechanic** (such as multi-step cooking) for Tiffin Time; Sequencing is captured by a small change (7.1a). Decision-making comes from **guest types** (Impatient, Middle, Patient), which give guests an urgency independent of order size. The game keeps choosing which guest gets a served dish. | [Owner] |
 | D19 | The game is spelled **"Tiffin Time"**. | [Owner] |
 | D20 | **Every scored game can be lost.** On a failed round the scorecard's Continue becomes **Replay**, and the resident replays the same level. Clear and fail compare each game's own raw measure with a threshold, not the difficulty-weighted skill score. | [Owner] |
 | D21 | Every game must work on **both phone and tablet**. | [Owner] |
 | D22 | Spot Focus Response speed is the **median gap between finds**. A round without every difference found ends with an **"I can't find it"** button that appears after a delay; there is no time limit. | [Owner] |
 | D23 | Tiffin Time's **on-screen points are removed**. | [Owner] |
-| D24 | **Skill names and measures stay exactly as in section 7.1.** Where a game cannot produce a measure today, a small change to the existing game captures it (section 7.1a): not a new mechanic, not a different skill. Baggage Sort takes Garden Keeper's two skills. | [Owner] |
+| D24 | **Skill names and measures stay exactly as in section 7.1.** Where a game cannot produce a measure today, a small change to the existing game captures it (section 7.1a): not a new mechanic, not a different skill. Baggage Sort takes Garden Keeper's two skills. Station Master's Sequence capture was changed by D26. | [Owner] |
 | D25 | **Amends of 2026-11-23** (`docs/ Rapha_amends - nov23-2026.pdf`). The per-game scorecard shows each skill's band as **"n/5"** beside its bar, under the heading "YOUR MEMORY", and replaces the message with an **accolade word over confetti** (7.2, 7.4). Home draws the **empty slots** either side of the games (C7). Popups take the lavender panel and lime button of the amends' page 6. | [Owner] |
+| D26 | **Station Master revamp (2026-11-24).** The game is rebuilt as a colour-and-position memory game: 3 to 8 stations, one train at a time, unlimited retries, no hearts, grey stations that never stay coloured. Association = % of trains sent to the right station on the first tap. Sequence = wrong taps per train before the right station (0 wrong taps is 100). This supersedes D17 and the staggered-arrival capture in D24 / 7.1a. Station Master becomes a ladder game (24 levels, one knob per level) and the shared ladder rule moves it. Spec: `docs/superpowers/specs/2026-11-24-station-master-revamp-design.md`. | [Owner 2026-11-24] |
 
 ## 3. Workstreams
 
@@ -167,8 +168,8 @@ Only the game column changes: Garden Keeper's two skills pass to Baggage Sort (D
 |---|---|---|---|---|
 | Shopping List | Memory | Recall | Sees a shopping list, then picks the items in the market | % of list items picked correctly |
 | Shopping List | Memory | Retention | At the end of the session, is asked which items were on today's list | items remembered at the end / items remembered straight after x 100 |
-| Station Master | Memory | Sequence | Remembers the order in which trains arrived | % of trains placed in the right order |
-| Station Master | Memory | Association | Remembers which train goes to which platform | % of correct train-platform matches |
+| Station Master | Memory | Sequence | Keeps track of which stations are already done, so a train needs no wrong taps | wrong taps per train before the right station, 0 wrong taps = 100 (D26) |
+| Station Master | Memory | Association | Remembers which colour of train goes to which station | % of trains sent to the right station on the first tap (D26) |
 | Spot Focus | Attention | Selective attention | Finds the target items among look-alikes | % of targets found; wrong taps counted separately |
 | Spot Focus | Attention | Response speed | Taps the target as soon as it is spotted | median seconds from item appearing to correct tap |
 | Baggage Sort | Attention | Sustained attention | Keeps watch over the garden for the whole round | accuracy in the last third of the round compared with the first third |
@@ -192,8 +193,8 @@ The principle is decided; each specific change below is a proposal for the owner
 |---|---|---|---|
 | Shopping List | Recall | Partly | Log the list and every pick. |
 | Shopping List | Retention | No | **Second trip**: the last round of a Shopping List visit shows no list. It reuses the market shelf and cart and asks for the items on the visit's first list; the rounds in between are the delay. "Remembered at the end" = correct picks on the second trip; "straight after" = correct picks when that list was first shopped. See C20. |
-| Station Master | Sequence | No | **Staggered arrival**: in the study phase, trains pull into their stations one at a time instead of all at once (an animation change), and the player is told to send them home in the order they came. The dispatch order is logged and compared with the arrival order. Order is scored, not enforced, so a wrong order costs no heart. |
-| Station Master | Association | Partly | Log every dispatch with its train, station and attempt. Turn off the filled-station giveaway (`DIFFICULTY_RULES.md` 3.2). |
+| Station Master | Sequence | Yes (D26) | Superseded: the staggered-arrival change is not built. The round log keeps `wrongTaps` and a per-train `{ colour, station, attempts }`, and Sequence is wrong taps per train, capped at N-1 per train [Owner 2026-11-24; the cap is Claude's]. |
+| Station Master | Association | Yes (D26) | Association is the first-tap share. The filled-station giveaway is gone: stations never stay coloured, and a tap on a finished station counts as a wrong tap [Owner 2026-11-24]. |
 | Spot Focus | Selective attention | Partly | Log each find and each wrong tap. The "I can't find it" button (D22) lets "% found" fall below 100. |
 | Spot Focus | Response speed | No | Log the time of each find. The board appearing is the items appearing: the first find is timed from when the board is first painted, each later find from the previous one (D22). |
 | Baggage Sort | Sustained attention | - | Design requirement: a fixed-length round split into thirds, with enough targets in each third to measure. |
@@ -249,7 +250,8 @@ To confirm with the game team. **[Draft]**
 
 - [ ] Every tap is logged with its time: when the item appeared and when it was tapped.
 - [ ] Shopping List can ask about today's list again: the second-trip round (7.1a).
-- [ ] Station Master records both the arrival order and the platform for each train: staggered arrival (7.1a).
+- [x] ~~Station Master records both the arrival order and the platform for each train: staggered arrival (7.1a).~~ Superseded by D26 (2026-11-24).
+- [x] Station Master logs a per-train `{ colour, station, attempts }` and the wrong-tap total each round (D26; `roundMetrics` in `src/games/memory/TrainYard/round.ts`).
 - [ ] Baggage Sort has "don't tap" items as well as targets, appearing and leaving on a timer, in a fixed-length round. (Was Garden Keeper: D15.)
 - [ ] Tiffin Time has orders with different urgency, so there is a right one to do first: guest types (D18).
 - [ ] Tiffin Time multi-dish orders show their dishes numbered, and the serving order is logged (7.1a).
@@ -344,11 +346,12 @@ Both are drafts. The rules doc has the owner's answers of 2026-11-18 folded in; 
 
 Details and remaining open questions are in `DIFFICULTY_RULES.md` section 3.
 Order of work **[Owner]**: Station Master starts only after its art style and designs exist; Free Me comes last.
+Update 2026-11-24: the Station Master art arrived and the game was rebuilt in v1.43.0 (D26).
 
 | Game | Code id | Spec |
 |---|---|---|
 | Shopping List | `market-memory` | Clear on the Recall measure, misses allowed. Hints limited heavily; a hinted round scores half. 6 items until new cart art. Simple, translated item names before the top levels. **[Owner]** |
-| Station Master | `train-yard` | Sequence via staggered arrival (7.1a). Up to 8 stations with new colours and close-hue sets. Hearts shown as a heart with a number, down to 1. Up at 75% in 2 of the last 3 rounds; down after 2 lost rounds in a row. Waits on art. **[Owner]** |
+| Station Master | `train-yard` | Rebuilt in v1.43.0 (D26): 3 to 8 stations, 24-level ladder (stations, study time per station, grey hold; `similarColours` off on every level), no hearts. Clear at 0.75 first-tap share, fail under 0.5, shared ladder movement. Anchors are Claude's provisional values until the owner fills the sheet. **[Owner 2026-11-24]** |
 | Spot Focus | `spot-focus` | Board up to 6 x 3. Differences from 1 to 40% of cards. "I can't find it" button after a delay (D22). More twin pairs. **[Owner]** |
 | Baggage Sort | _TBD_ | New game; design _TBD_ (D15). |
 | Tiffin Time | `serve-guests` | Guest types (D18); numbered dishes for Sequencing (7.1a). Up to 18 guests per round. No on-screen points (D23). Clear rule and tightest patience: Claude's proposal in the rules doc, to balance later. **[Owner]** |
@@ -401,7 +404,7 @@ Nothing in this list is assumed anywhere else in the doc.
 ### Resolved (2026-11-18)
 
 - C9: Baggage Sort replaces Garden Keeper (D15).
-- C10: no Sequence mechanic for Station Master (D17).
+- C10: no Sequence mechanic for Station Master (D17); Sequence redefined by D26.
 - C11: Spot Focus measures are restated for spot-the-difference: % of differences found, and the median gap between finds (D22).
 - C12: moot; there is no Retention question (D16).
 - Q2: only board time counts toward the 10 minutes (5.2).

@@ -81,7 +81,7 @@ describe('ladder games in the jumper (plan 3a)', () => {
   it('clamps a level to the game: its ladder, or the ten score bands', () => {
     expect(debugLevelFor('spot-focus', 30)).toBe(24);
     expect(debugLevelFor('serve-guests', 30)).toBe(30);
-    expect(debugLevelFor('train-yard', 24)).toBe(10);
+    expect(debugLevelFor('train-yard', 30)).toBe(24);
     expect(debugLevelFor('train-yard', 4)).toBe(4);
   });
 });

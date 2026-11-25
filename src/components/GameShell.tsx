@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSessionContext } from '../session/SessionManager';
@@ -123,6 +123,20 @@ function useBoardAnchor(enabled: boolean, gameId: string): [(el: HTMLDivElement 
   return [ref, anchor];
 }
 
+/**
+ * Games that draw their own header, exit and level (Station Master follows its own art,
+ * revamp spec 5.1). The shell shows neither its exit nor its level plate for them, and
+ * hands the game `chrome` instead, so there is still one way out and one level label, and
+ * tells it when to freeze (`chrome.paused`).
+ */
+const OWN_CHROME_GAMES = new Set(['train-yard']);
+
+function subscribeVisibility(onChange: () => void) {
+  document.addEventListener('visibilitychange', onChange);
+  return () => document.removeEventListener('visibilitychange', onChange);
+}
+const tabHidden = () => document.visibilityState === 'hidden';
+
 /** The wall clock, read outside render; a round's log stamp is taken at its end. */
 const wallClock = () => Date.now();
 
@@ -146,6 +160,7 @@ export default function GameShell({
   const completeActiveCategory = useAppStore((s) => s.completeActiveCategory);
 
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const hidden = useSyncExternalStore(subscribeVisibility, tabHidden, () => false);
   const completedRef = useRef(false);
 
   /*
@@ -173,6 +188,7 @@ export default function GameShell({
   // Only the six games the daily session draws from carry a `data-board`; the other
   // nine are left exactly as they were.
   const isRotationGame = getGame(gameId)?.marquee === true;
+  const ownChrome = OWN_CHROME_GAMES.has(gameId);
   const [playBoxRef, anchor] = useBoardAnchor(isRotationGame, gameId);
 
   const levelLabel = ladderLevel !== undefined
@@ -389,9 +405,18 @@ export default function GameShell({
             return React.cloneElement(child as React.ReactElement<{
               onLevelComplete?: (result: LevelResult) => void;
               levelConfig?: LevelConfig;
+              chrome?: { requestExit: () => void; levelLabel: string; paused: boolean };
             }>, {
               onLevelComplete: handleLevelComplete,
               levelConfig,
+              /*
+               * `paused`: the exit dialog is open or the tab is hidden. An own-chrome game
+               * freezes its round on it, so study time does not run out and no train moves
+               * behind the dialog, and the round resumes where it was on cancel.
+               */
+              ...(ownChrome
+                ? { chrome: { requestExit: handleExit, levelLabel, paused: showExitConfirm || hidden } }
+                : {}),
             });
           }
           return child;
@@ -402,7 +427,7 @@ export default function GameShell({
           race. Picture Postcard renders its own 1-100 ladder level; showing the 0-1
           score's 1-10 label beside it would be two conflicting level numbers.
         */}
-        {gameId !== 'picture-postcard' && (
+        {gameId !== 'picture-postcard' && !ownChrome && (
           /*
            * Centred over the board, per the Sep-9 review. A full-width row rather than
            * `left: 50%` + a transform, because the board is only centred in the box when
@@ -429,25 +454,27 @@ export default function GameShell({
           </div>
         )}
 
-        <button
-          onClick={handleExit}
-          /*
-           * 44x44 rather than 48x48. Above the WCAG 2.5.5 minimum but deliberately below
-           * this app's own 80px touch-min token: exit ends a round, and it should not be
-           * easy to hit by accident. This exception applies to exit and nothing else.
-           */
-          className="absolute z-20 w-11 h-11 shrink-0 rounded-full flex items-center justify-center transition-transform active:scale-95"
-          style={{
-            top: `max(${(anchor?.top ?? 0) + 8}px, calc(var(--safe-top, 0px) + 8px))`,
-            right: (anchor?.right ?? 0) + 8,
-            // The kit's art carries the whole button, so no border or fill of our own.
-            background: 'none', border: 'none', padding: 0,
-            filter: 'drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35))',
-          }}
-          aria-label={t('btn.exit')}
-        >
-          <img src={UI_CLOSE_X} alt="" aria-hidden="true" className="w-full h-full" draggable={false} />
-        </button>
+        {!ownChrome && (
+          <button
+            onClick={handleExit}
+            /*
+             * 44x44 rather than 48x48. Above the WCAG 2.5.5 minimum but deliberately below
+             * this app's own 80px touch-min token: exit ends a round, and it should not be
+             * easy to hit by accident. This exception applies to exit and nothing else.
+             */
+            className="absolute z-20 w-11 h-11 shrink-0 rounded-full flex items-center justify-center transition-transform active:scale-95"
+            style={{
+              top: `max(${(anchor?.top ?? 0) + 8}px, calc(var(--safe-top, 0px) + 8px))`,
+              right: (anchor?.right ?? 0) + 8,
+              // The kit's art carries the whole button, so no border or fill of our own.
+              background: 'none', border: 'none', padding: 0,
+              filter: 'drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35))',
+            }}
+            aria-label={t('btn.exit')}
+          >
+            <img src={UI_CLOSE_X} alt="" aria-hidden="true" className="w-full h-full" draggable={false} />
+          </button>
+        )}
       </div>
 
       {/* Exit confirmation dialog */}
@@ -546,14 +573,6 @@ function computePerformanceRatio(gameId: string, result: LevelResult): number {
     const firstCorrect = (m.firstAttemptCorrect as number) ?? 0;
     const total        = (m.totalQuestions      as number) ?? 1;
     return firstCorrect / Math.max(1, total);
-  }
-
-  if (gameId === 'train-yard') {
-    // A train that was sent to the wrong station never counts as first-try, even once it
-    // later reaches the right one — the measure is recall, not persistence.
-    const firstTryCorrect = (m.firstTryCorrect as number) ?? 0;
-    const resets          = (m.resets          as number) ?? 0;
-    return Math.max(0, Math.min(1, firstTryCorrect / 4 - resets * 0.1));
   }
 
   if (gameId === 'garden-sequencer') {

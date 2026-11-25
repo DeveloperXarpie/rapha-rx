@@ -90,7 +90,7 @@ These affect every game, so they are decided once.
 | X2 | **What happens to levels overnight?** **Decided** [Owner 2026-11-18]: every game restarts at level 1 each day. D2 resets category unlocks daily, but levels could persist, decay, or warm up as today (80% of yesterday's peak). | A visible level that drops overnight conflicts with encouraging feedback. |
 | X3 | **Phone or tablet?** **Decided: both** [Owner 2026-11-18]. Every level must work on a 360 px phone and a tablet, so the phone sets the hard maximums (Spot Focus columns, Free Me board size). | Phone limits are much tighter. |
 | X4 | **Hints.** Partly decided per game: Shopping List keeps hints, heavily limited, and a hinted round scores half; Free Me's hint unlock point varies by level [Owner 2026-11-18]. | Hints contaminate Recall and Problem-solving today. |
-| X5 | **Lives.** Partly decided: Station Master shows hearts as one heart icon with a number, so more than 3 can be shown, and a level may go as low as 1 heart [Owner 2026-11-18]. | Lives cap error counts and cut rounds short. |
+| X5 | **Lives.** Partly decided: Station Master shows hearts as one heart icon with a number, so more than 3 can be shown, and a level may go as low as 1 heart [Owner 2026-11-18]. Superseded by D26 (2026-11-24): Station Master has no hearts. | Lives cap error counts and cut rounds short. |
 | X6 | **How does the ladder interact with the scoring proposal?** The proposed skill score uses difficulty d (0-1). With a ladder, d becomes level / max level. | Keeps the scoring formula working (FINAL_SPEC, scoring proposal pending). |
 
 ## 3. Per-game rules
@@ -181,82 +181,78 @@ Hints are shown as 1 at the low levels so they respect the `hints < listLength -
 
 ### 3.2 Station Master (`train-yard`), Memory
 
-**Skills**: Association, Sequence (unchanged; FINAL_SPEC 7.1). No new mechanic [Owner 2026-11-18]; Sequence is captured by staggered arrival, a small change (FINAL_SPEC D24, 7.1a).
-**Suggested ladder**: 24 levels with two small changes; about 12 with today's knobs only; 30+ needs a fifth colour or the Sequence mechanic.
+**Status**: built in v1.43.0 from the revamp spec `docs/superpowers/specs/2026-11-24-station-master-revamp-design.md` (FINAL_SPEC D26).
+This section records the ladder as built.
+Anchors are Claude's provisional values until the owner fills the sheet [Claude].
 
-**Owner decisions [Owner 2026-11-18]**:
+**Skills**: Association and Sequence (FINAL_SPEC 7.1).
+Association is the first-tap share; Sequence is wrong taps per train before the right station [Owner 2026-11-24].
+The 2026-11-18 staggered-arrival capture is superseded.
 
-- No new Sequence mechanic. Sequence is captured by staggered arrival (FINAL_SPEC 7.1a).
-- Up to **8 stations**: 4 more drawn behind today's row. The owner is adding new colours, including more close-hue sets for `similarColours`.
-- **Work on this game starts only after the art style and designs are in place.** The ladder below is provisional until then.
-- Hearts become one heart icon with a number, so more than 3 can be shown; a level may drop to 1 heart.
-- Move up at 75% first-try Association in 2 of the last 3 rounds; step back after 2 lost rounds in a row.
+**Owner decisions [Owner 2026-11-24]**:
 
-**Corrections to earlier docs**: only 24 of the "576 rounds" are distinct memory problems; the rest only change lanes.
-A station whose train has arrived stays coloured and cannot be tapped again, so the 4th train is always right and the 3rd is a 50/50.
-That inflates Association today.
+- Hearts are gone.
+- A resident retries a train until it reaches its own station.
+- Grey stations never stay coloured, so the filled-station giveaway and `revealHomeStations` are removed.
+- A tap on a finished station counts as a wrong tap.
+- 3 to 8 stations, with eight distinct colours (the old four "close hue" filters are not used above 4 stations).
+- The game moves through a numbered ladder like Shopping List, Spot Focus and Tiffin Time.
 
 #### Parameters
 
-| Parameter | Unit | Today | Min | Max | Kind and reason |
-|---|---|---|---|---|---|
-| `stationCount` | stations | 4 fixed | 3 | 8 | Max raised to 8 [Owner 2026-11-18]. **Hard (code and assets) until the new art lands**: 4 is hard-coded in several files and only 4 colours exist. With 2 the second pick is forced. 8 pairings is about twice the typical working-memory span of older adults, so the top of this range needs a playtest. |
-| `signMsPerStation` | ms per station | 2000-750 (from 8000-3000 total) | 750 | 3000 | **Soft**. Below 750 ms per station is too fast to encode. Written per station so adding a station keeps the time fair. |
-| `retentionHoldMs` | ms | 1500-4000 | 1000 | 6000 | **Soft**. Under 1 s the blind's lamps flicker; over 6 s is dead time. |
-| `revealHomeStations` (new) | on/off | always on | - | - | Small change. Turning it off removes the giveaway above. |
-| `similarColours` | on/off | on from 0.6 | - | - | **Hard (assets)**: today close warm hues are filters over the same 4 sprites. The owner's new close-hue colour sets replace this. |
-| `lives` | hearts | 3 fixed | 1 | _TBD_ | Min 1 allowed [Owner 2026-11-18]. Max is no longer capped by layout once the heart-with-number HUD is built; the value is open (question 2). |
+| Parameter | Unit | Min | Max | Kind and reason |
+|---|---|---|---|---|
+| `stationCount` | stations | 3 | 8 | Hard (art and layout). Seven stations are 3 back (the left three columns) plus 4 front: a symmetric 7 does not fit the 941 px canvas [Claude]. With 2 the second pick is forced. 8 pairings is about twice the typical working-memory span of older adults, so the top needs a playtest. |
+| `signMsPerStation` | ms per station | 750 | 3000 | Soft. Below 750 ms per station is too fast to encode. Written per station so adding a station keeps the time fair. Ladder step 125 ms. |
+| `retentionHoldMs` | ms | 1000 | 6000 | Soft. Under 1 s the blind's lamps flicker; over 6 s is dead time. Ladder step 500 ms. |
+| `similarColours` | on/off | - | - | Tinted close hues, only at 4 stations or fewer. Off on every level as built; the owner can turn it on in the sheet. |
 
-Staggered arrival (small change for Sequence, FINAL_SPEC 7.1a): `arrivalIntervalMs`, the gap between trains pulling in during study, 1500-4000 ms, **soft**. Arrival order is scored, never enforced: a wrong order costs no heart.
-The study time `signMsPerStation` must cover the staggered arrivals.
+Removed with the revamp: `lives`, `revealHomeStations`, `arrivalIntervalMs`.
 
 #### Curation rules
 
-- One knob per step, except `signMs` rises with `stationCount` so time per station stays the same.
-- Max step: `signMsPerStation` -125 to -250 ms; `retentionHoldMs` +500 ms; `stationCount` +1; `lives` -1, at most once every 6 levels.
-- At 8 stations the 750 ms per-station floor means at least 6 s of study time.
-- Feature order: `revealHomeStations` off first, then `similarColours` last.
-- Forbidden: `lives` 1 with `similarColours`.
-  The old rule "`similarColours` with no more than 4 stations" existed because only 4 sprites exist; it is to be revisited once the new colour sets exist.
-- No repeat of the previous round's station assignment.
+- Every level changes exactly one knob by one step [Claude]: `stationCount` +1, `signMsPerStation` -125 ms, or `retentionHoldMs` +500 ms. 5 + 13 + 5 = 23 changes for 23 transitions, so "level up" always changes something.
+- Study time per station is at least 750 ms (L24 is 875 ms).
+- No repeat of the previous round's colour-to-position assignment.
+- The rules about lives and `revealHomeStations` are dropped.
 
-#### Clear and fail (proposal)
+#### Clear and fail
 
-- **Clear**: first-try Association at least 75% in 2 of the last 3 rounds.
-- **Fail**: 2 rounds in a row out of hearts, or Association under 50%.
-- Trains never tried in a lost round count as misses.
+- Judged on the first-tap share `firstTryCorrect / totalTrains` [Claude, `THRESHOLDS` in `src/lib/roundOutcome.ts`].
+- **Clear**: 0.75 or more. **Fail**: under 0.50. **Hold**: in between.
+- A fail shows Replay and the level repeats (FINAL_SPEC D20).
+- Movement is the shared ladder rule (`movement.ts`): up one on a clear, down one after two fails in a row.
+- Hold and a single fail keep the level.
+- Leaving through the exit dialog, or hiding the tab, pauses the round with its remaining time kept [Claude].
 
-#### Sample levels (proposal)
+#### Sample levels (as built, `LADDER_VERSION` 0.3)
 
-| Level | Stations | signMs total | holdMs | revealHome | similarColours | Lives |
-|---|---|---|---|---|---|---|
-| 1 | 3 | 7500 | 1500 | on | off | 3 |
-| 6 | 4 | 9000 | 1500 | on | off | 3 |
-| 12 | 4 | 7000 | 2500 | off | off | 3 |
-| 18 | 4 | 5000 | 3500 | off | off | 2 |
-| 24 | 4 | 4000 | 4000 | off | on | 2 |
+| Level | Stations | signMsPerStation | retentionHoldMs | similarColours |
+|---|---|---|---|---|
+| 1 | 3 | 2500 | 1500 | off |
+| 5 | 4 | 2250 | 2000 | off |
+| 10 | 5 | 1875 | 2500 | off |
+| 14 | 6 | 1625 | 3000 | off |
+| 19 | 7 | 1250 | 3500 | off |
+| 23 | 8 | 1000 | 4000 | off |
+| 24 | 8 | 875 | 4000 | off |
 
-#### Required game changes
+The full 24 anchors live in `src/lib/ladders/anchors.generated.ts`, written by `npm run ladders:import` from the sheet.
 
-Blocked on art: none of this starts until the art style and designs are in place [Owner 2026-11-18].
+#### Required game changes (done in v1.43.0)
 
-- Art: new station colours (up to 8), close-hue sets for `similarColours`, a layout that fits 8 stations with 4 behind today's row, and a heart-with-number HUD.
-- Grey stations leak their colour and width (they are the coloured sprite greyed out). A neutral station asset fixes this.
-- `GameShell.tsx:447` divides by a hard-coded 4 stations; the station count is hard-coded in several other files too.
-- No back-to-back repeat of a station assignment.
-- **Staggered arrival** (proposed): trains pull into their stations one at a time during study, with an instruction to send them home in the same order. Log arrival order and dispatch order; Sequence = % of trains sent in the right order.
-
-#### Decided [Owner 2026-11-18]
-
-- No new Sequence mechanic; Sequence comes from staggered arrival (was question 1).
-- New colours rather than relying on filtered hues (was questions 2 and 3).
-- A level may drop to 1 heart (was question 4).
+- Art: eight station colours and engines sliced from the owner's sheet by `scripts/slice_station_master_assets.py`.
+- Yellow is shifted to lemon and orange 4 degrees toward red so all 8 colours are distinct.
+- One shared grey station (the cyan sprite's shading fully desaturated, mean #9AA0A6) so no grey station leaks its colour.
+- Back row at y 401 so the 80 px header hit areas fit.
+- Station count is a parameter everywhere; the hard-coded 4 is gone.
 
 #### Open questions
 
-1. Whether a neutral grey station asset is part of the new art.
-2. The most hearts any level gives, now that the number HUD allows more than 3.
-3. Rebuild the sample ladder for 8 stations once the art exists.
+1. How long a hint shows and how a hinted train scores (not built).
+2. Help for a resident stuck on one train (retries are unlimited), after playtests.
+3. Close-hue art for `similarColours` above 4 stations.
+4. The real anchor levels, in the sheet.
 
 ---
 
@@ -613,7 +609,7 @@ These are engineering tasks for workstream C, listed here because the ladder is 
 | Game | Gaps |
 |---|---|
 | Shopping List | List items not logged; no per-tap timestamps; twin picks not separated from other wrong picks; hinted items not logged; `pickOrder` keeps removed items. Second-trip picks must be logged apart from normal rounds. |
-| Station Master | Only totals; no per-dispatch event (colour, station, attempt, time); untried trains on a lost round not counted; settings other than `signMs` not logged; train switches not logged. |
+| Station Master | Only totals; no per-dispatch event (colour, station, attempt, time); untried trains on a lost round not counted; settings other than `signMs` not logged; train switches not logged. Superseded by D26 (2026-11-24): the rebuilt game logs a per-train `{ colour, station, attempts }`. |
 | Spot Focus | No per-find timestamps; start point is the mount effect, not first paint; `durationSeconds` includes the completion screen; wrong taps are a bare count; level parameters not logged; give-up not logged (new). |
 | Tiffin Time | Cook and serve taps not logged with time, guest patience or guest type; wasted cooks silent; no per-guest records. |
 | Free Me | Leaving mid-puzzle unlogged, so Problem-solving reads too high; move count carries across restarts (to be counted from the last restart [Owner 2026-11-18]); depth, level and must-move not logged; no record of whether a resident has seen a puzzle before. |
@@ -621,13 +617,13 @@ These are engineering tasks for workstream C, listed here because the ladder is 
 
 ## 5. Summary of game changes the ladders need
 
-Order of work [Owner 2026-11-18]: Station Master waits for the art style and designs; Free Me comes last; Garden Keeper gets nothing; Baggage Sort is a new design.
+Order of work [Owner 2026-11-18]: Station Master waits for the art style and designs (superseded by D26, 2026-11-24: rebuilt in v1.43.0); Free Me comes last; Garden Keeper gets nothing; Baggage Sort is a new design.
 
 Small (parameterise or tweak existing code):
 
 - Make every game able to fail (S6), with Continue becoming Replay on a failed round: Shopping List, Spot Focus, Tiffin Time hard-code success.
 - Shopping List: rename `retentionMs`, drop `delayedRetrieval`, variable crate count, half score for hinted rounds, at most 1 hint.
-- Station Master (after art): 3-station mode, `revealHomeStations` off, no back-to-back repeats.
+- Station Master (after art): 3-station mode, `revealHomeStations` off, no back-to-back repeats. Superseded by D26 (2026-11-24): `revealHomeStations` is removed; the rest is built.
 - Spot Focus: mixed tiers per board, up to 6 rows, "I can't find it" button after a delay.
 - Tiffin Time: turn constants (seats, counter, guests, patience) into parameters; guest types; remove on-screen points; rename "Tiffen" to "Tiffin" in player-facing copy.
 - Free Me (last): count moves from the last restart; per-level hint unlock; log leaving mid-puzzle.
@@ -636,14 +632,15 @@ Larger (new mechanics, content or art):
 
 - Shopping List: simple, translated item names (Kannada, Hindi, English); new cart art for more than 6 items.
 - Station Master: up to 8 station colours, close-hue colour sets, 8-station layout, heart-with-number HUD, neutral station art.
+  Built in v1.43.0 (D26, 2026-11-24), except the heart HUD, which was dropped with hearts.
 - Spot Focus: more twin pairs.
 - Tiffin Time: art for the three guest types.
 - Free Me: offline puzzle generator for 120-300 puzzles covering every descriptor; new block and background types.
 - Baggage Sort: new Attention game, replacing Garden Keeper (section 3.4).
 
-Small changes that capture skills (FINAL_SPEC 7.1a): Shopping List second trip, Station Master staggered arrival, Tiffin Time numbered dishes.
+Small changes that capture skills (FINAL_SPEC 7.1a): Shopping List second trip, Station Master staggered arrival (superseded by D26, 2026-11-24), Tiffin Time numbered dishes.
 
-Not built, by owner decision: a separate end-of-session question screen, a new Station Master Sequence mechanic, multi-step cooking in Tiffin Time, player choice of guest, any Garden Keeper change.
+Not built, by owner decision: a separate end-of-session question screen, a new Station Master Sequence mechanic (D26, 2026-11-24, later redefined Sequence as wrong taps per train), multi-step cooking in Tiffin Time, player choice of guest, any Garden Keeper change.
 
 ## 6. Decision log
 
@@ -661,11 +658,11 @@ Every owner answer from `2026-11-12_difficulty-design-notes.md.pdf` and the foll
 | O8 | Shopping List | 6 items until new cart art. |
 | O9 | Shopping List | Simple, translatable item names before the top levels. |
 | O10 | Shopping List | Skill names unchanged; no free-recall step. |
-| O11 | Station Master | No new Sequence mechanic; Sequence captured by staggered arrival (O30). |
+| O11 | Station Master | No new Sequence mechanic; Sequence captured by staggered arrival (O30). Superseded by D26 (2026-11-24). |
 | O12 | Station Master | Up to 8 stations; new colours and close-hue sets from the owner. |
-| O13 | Station Master | Game work starts only after the art style and designs are in place. |
-| O14 | Station Master | Hearts shown as a heart with a number; levels may go down to 1 heart. |
-| O15 | Station Master | Up at 75% in 2 of the last 3 rounds; down after 2 lost rounds in a row. |
+| O13 | Station Master | Game work starts only after the art style and designs are in place. Superseded by D26 (2026-11-24). |
+| O14 | Station Master | Hearts shown as a heart with a number; levels may go down to 1 heart. Superseded by D26 (2026-11-24). |
+| O15 | Station Master | Up at 75% in 2 of the last 3 rounds; down after 2 lost rounds in a row. Superseded by D26 (2026-11-24). |
 | O16 | Spot Focus | Board up to 6 x 3; differences from 1 to 40% of cells. |
 | O17 | Spot Focus | "I can't find it" button after a delay; no time cap. |
 | O18 | Spot Focus | Response speed = median gap between finds. |
@@ -680,7 +677,7 @@ Every owner answer from `2026-11-12_difficulty-design-notes.md.pdf` and the foll
 | O27 | Free Me | Random pick from the level's pool; restart = not cleared; no move ceiling. |
 | O28 | Free Me | Planning counts moves since the last restart; hint unlock varies by level; 6 x 6 cap for now. |
 | O29 | Free Me | More visual variety; generate puzzles that exercise every descriptor. |
-| O30 | All | Skill names and measures stay as in FINAL_SPEC 7.1. Where a game cannot produce a measure, a small change captures it: second trip (Retention), staggered arrival (Sequence), numbered dishes (Sequencing). Baggage Sort keeps Garden Keeper's two skills. |
+| O30 | All | Skill names and measures stay as in FINAL_SPEC 7.1. Where a game cannot produce a measure, a small change captures it: second trip (Retention), staggered arrival (Sequence), numbered dishes (Sequencing). Baggage Sort keeps Garden Keeper's two skills. The staggered-arrival capture is superseded by D26 (2026-11-24). |
 
 ### Applied to FINAL_SPEC (2026-11-18)
 

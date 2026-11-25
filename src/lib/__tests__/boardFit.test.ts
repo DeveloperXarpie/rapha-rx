@@ -3,7 +3,7 @@ import { fitBoard } from '../fitScale';
 import * as gardenKeeper from '../../games/attention/GardenKeeper/geometry';
 import * as serveGuests from '../../games/executive/ServeTheGuests/geometry';
 import * as marketMemory from '../../games/memory/MarketMemory/geometry';
-import * as trainYard from '../../games/memory/TrainYard/geometry';
+import * as stationMaster from '../../games/memory/TrainYard/geometry';
 
 /**
  * Every fixed-canvas board, against the devices residents actually hold.
@@ -45,7 +45,7 @@ const BOARDS = [
   { name: 'GardenKeeper', g: gardenKeeper },
   { name: 'ServeTheGuests', g: serveGuests },
   { name: 'MarketMemory', g: marketMemory },
-  { name: 'TrainYard', g: trainYard },
+  { name: 'StationMaster', g: stationMaster },
 ];
 
 /** The play box a device gives a board: the full height, and the capped column width. */

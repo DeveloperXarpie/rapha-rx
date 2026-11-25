@@ -1,0 +1,126 @@
+{
+  "track-straight.png": {
+    "width": 108,
+    "height": 239
+  },
+  "track-diag-right.png": {
+    "width": 196,
+    "height": 218
+  },
+  "track-diag-left.png": {
+    "width": 193,
+    "height": 215
+  },
+  "track-y.png": {
+    "width": 250,
+    "height": 272
+  },
+  "station-cyan.png": {
+    "width": 184,
+    "height": 194
+  },
+  "station-pink.png": {
+    "width": 181,
+    "height": 194
+  },
+  "station-purple.png": {
+    "width": 182,
+    "height": 194
+  },
+  "station-yellow.png": {
+    "width": 178,
+    "height": 194
+  },
+  "station-red.png": {
+    "width": 179,
+    "height": 194
+  },
+  "station-blue.png": {
+    "width": 181,
+    "height": 194
+  },
+  "station-green.png": {
+    "width": 178,
+    "height": 193
+  },
+  "station-orange.png": {
+    "width": 181,
+    "height": 195
+  },
+  "engine-cyan.png": {
+    "width": 127,
+    "height": 216
+  },
+  "engine-pink.png": {
+    "width": 126,
+    "height": 216
+  },
+  "engine-purple.png": {
+    "width": 127,
+    "height": 216
+  },
+  "engine-yellow.png": {
+    "width": 125,
+    "height": 216
+  },
+  "engine-red.png": {
+    "width": 126,
+    "height": 216
+  },
+  "engine-blue.png": {
+    "width": 126,
+    "height": 216
+  },
+  "engine-green.png": {
+    "width": 127,
+    "height": 216
+  },
+  "engine-orange.png": {
+    "width": 128,
+    "height": 216
+  },
+  "signal-green.png": {
+    "width": 69,
+    "height": 155
+  },
+  "signal-red.png": {
+    "width": 68,
+    "height": 155
+  },
+  "tree.png": {
+    "width": 133,
+    "height": 162
+  },
+  "bush.png": {
+    "width": 132,
+    "height": 109
+  },
+  "flowers.png": {
+    "width": 123,
+    "height": 113
+  },
+  "rock.png": {
+    "width": 132,
+    "height": 87
+  },
+  "grass.png": {
+    "width": 108,
+    "height": 84
+  },
+  "btn-back.png": {
+    "width": 100,
+    "height": 103
+  },
+  "btn-sound.png": {
+    "width": 102,
+    "height": 104
+  },
+  "station-grey.png": {
+    "width": 184,
+    "height": 194
+  },
+  "background.jpg": {
+    "width": 941,
+    "height": 1672
+  }
+}

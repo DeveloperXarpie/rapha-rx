@@ -93,14 +93,14 @@ Single Zustand store with `persist` middleware (localStorage key `brain-training
 Dexie (IndexedDB) database `BrainTrainingDB` with tables: `userProfile`, `sessionState`, `gameProgress`, `difficultyState`, `pendingEvents`. Schema versioning is in the `BrainTrainingDB` constructor — always add a new `.version()` block when changing the schema; never mutate existing versions.
 
 ### Difficulty ladders (`src/lib/ladders/`, since v1.38.0)
-Shopping List, Spot Focus and Tiffin Time play from a numbered ladder instead of the 0-1
+Shopping List, Spot Focus, Tiffin Time and Station Master play from a numbered ladder instead of the 0-1
 score (DIFFICULTY_RULES). Each game file holds anchor levels; `fillLadder` fills the rest
 and `ladders.test.ts` holds every guardrail - a broken rule is fixed with another anchor,
 never a clamp. A resident starts every game at level 1 each day (the UTC date, so 05:30
 IST), goes up one on a clear and down one after two fails in a row (`movement.ts`). The
 level lives on today's `difficultyState` row (`level`, `failStreak`). Bump
-`LADDER_VERSION` whenever a value changes; rounds log it. Station Master and Free Me get
-ladders later; the other games keep the score below.
+`LADDER_VERSION` whenever a value changes; rounds log it.
+Free Me gets a ladder later; the other games keep the score below.
 Since v1.41.0 (plan 3b part 1) Tiffin's ladder also sets seats (2-4), counter size (3-6), the
 smallest order, the cook band and the respawn gap, and Spot Focus mixes bold, medium and
 subtle differences on one board (`mediumCount`, `subtleCount`).
@@ -116,7 +116,7 @@ Each game has a `DifficultyState` record (score 0.0–1.0) per user per day. `ge
 - **Registry** in `src/screens/GameRouter.tsx` — maps `gameId` strings to React components + category.
 - **Content generation** — most games have a generator in `src/lib/contentGenerators/` that takes difficulty params and returns randomised content. Called once per round (keyed by `gameKey`).
 - **Game interface** — every game component receives `{ levelConfig: LevelConfig, onLevelComplete: (result: LevelResult) => void, generatedContent? }`. Call `onLevelComplete` with `completed`, `durationSeconds`, and a `metrics` object. Metrics must match what `computePerformanceRatio` expects for that `gameId`.
-- **Round outcome** (`src/lib/roundOutcome.ts`, since v1.37.0) — Shopping List, Spot Focus and Tiffin Time judge each round clear / hold / fail on their own measure. A fail shows Replay on the game's round-end card; these three move difficulty only on a clear. Station Master and Garden Keeper keep the old step-down. Shopping List's second trip (`MarketMemory/secondTrip.ts`) runs when Memory completes during a visit of 2+ rounds; `GameRouter` passes each round a `visit` (`{ id, round }`).
+- **Round outcome** (`src/lib/roundOutcome.ts`, since v1.37.0) - Shopping List, Spot Focus, Tiffin Time and Station Master judge each round clear / hold / fail on their own measure (Station Master: first-tap share, clear at 0.75, fail under 0.5). A fail shows Replay on the game's round-end card; these four move difficulty only on a clear (hold and fail keep the level). Garden Keeper keeps the old step-down. Shopping List's second trip (`MarketMemory/secondTrip.ts`) runs when Memory completes during a visit of 2+ rounds; `GameRouter` passes each round a `visit` (`{ id, round }`).
 - **GameShell** (`src/components/GameShell.tsx`) — wraps every game; handles the exit confirmation, calls `adjustDifficulty`, fires analytics, runs the board-time ticker, and decides whether the level completes its category or the next round starts.
 
 ### Games by category

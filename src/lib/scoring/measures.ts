@@ -43,6 +43,26 @@ function responseScore(rounds: Round[]): number | undefined {
   return Math.round(Math.max(0, Math.min(1, share)) * 100);
 }
 
+/**
+ * Station Master sequence: wrong taps per train, each train capped at stationCount - 1
+ * (no train can be wrong more often than there are other stations), pooled over rounds
+ * that logged their trains. Rows from before per-train logging are left out.
+ */
+function sequenceScore(rounds: Round[]): number | undefined {
+  let wrong = 0;
+  let possible = 0;
+  for (const { metrics: m } of rounds) {
+    if (!Array.isArray(m.trains)) continue;
+    const cap = Math.max(0, num(m, 'stationCount') - 1);
+    possible += num(m, 'totalTrains') * cap;
+    for (const t of m.trains as Array<{ attempts?: unknown }>) {
+      const attempts = typeof t.attempts === 'number' ? t.attempts : 1;
+      wrong += Math.min(Math.max(0, attempts - 1), cap);
+    }
+  }
+  return possible > 0 ? Math.round(100 * (1 - wrong / possible)) : undefined;
+}
+
 function mean(xs: number[]): number | undefined {
   return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : undefined;
 }
@@ -65,8 +85,10 @@ export function skillScores(gameId: string, rounds: Round[]): Partial<Record<Ski
       });
     }
     case 'train-yard':
-      // Sequence waits for staggered arrival (FINAL_SPEC 7.1a), which waits for art.
-      return prune({ association: pooled(rounds, 'firstTryCorrect', 'totalTrains') });
+      return prune({
+        association: pooled(rounds, 'firstTryCorrect', 'totalTrains'),
+        sequences: sequenceScore(rounds),
+      });
     case 'spot-focus':
       return prune({
         selectiveAttention: pooled(rounds, 'differencesFound', 'totalDifferences'),

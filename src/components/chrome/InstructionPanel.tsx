@@ -8,7 +8,7 @@ interface InstructionPanelProps {
   secondary?: ReactNode;
   /**
    * Remounts the text so its entrance animation replays. Callers pass whatever
-   * identifies the current sentence - Train Yard keys on phase plus selection.
+   * identifies the current sentence - the game keys it on whatever changes the sentence.
    */
   textKey?: string;
   /** Skips the entrance animation. */
@@ -24,7 +24,7 @@ interface InstructionPanelProps {
  * The instruction panel: deep blue, white text, one shape in every game.
  *
  * The Sep-17 review found three different plates saying the same kind of thing -
- * Train Yard's pale kit panel with a brain disc, Market Memory's pale caption box,
+ * the old Train Yard's pale kit panel with a brain disc, Market Memory's pale caption box,
  * and Spot Focus's sliced wooden signboard - and asked for one blue plate with white
  * text, scaled up, everywhere. A resident who learns "the blue bar is the app talking
  * to me" on one board should not have to learn it again on the next.
@@ -33,8 +33,8 @@ interface InstructionPanelProps {
  * lines grows the plate instead of clipping. The Sep-17 mockup of Spot Focus's
  * completion screen shows exactly that clipping happening on the old signboard.
  *
- * Positioning is the caller's business. Train Yard and Market Memory draw on a fixed
- * design canvas and pass absolute coordinates; Spot Focus and Clear The Way lay out in
+ * Positioning is the caller's business. Market Memory draws on a fixed
+ * design canvas and passes absolute coordinates; Spot Focus and Clear The Way lay out in
  * flow and pass nothing.
  */
 export default function InstructionPanel({
