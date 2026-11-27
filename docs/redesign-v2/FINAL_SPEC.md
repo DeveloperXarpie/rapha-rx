@@ -66,6 +66,7 @@ _TBD_
 | D24 | **Skill names and measures stay exactly as in section 7.1.** Where a game cannot produce a measure today, a small change to the existing game captures it (section 7.1a): not a new mechanic, not a different skill. Baggage Sort takes Garden Keeper's two skills. Station Master's Sequence capture was changed by D26. | [Owner] |
 | D25 | **Amends of 2026-11-23** (`docs/ Rapha_amends - nov23-2026.pdf`). The per-game scorecard shows each skill's band as **"n/5"** beside its bar, under the heading "YOUR MEMORY", and replaces the message with an **accolade word over confetti** (7.2, 7.4). Home draws the **empty slots** either side of the games (C7). Popups take the lavender panel and lime button of the amends' page 6. | [Owner] |
 | D26 | **Station Master revamp (2026-11-24).** The game is rebuilt as a colour-and-position memory game: 3 to 8 stations, one train at a time, unlimited retries, no hearts, grey stations that never stay coloured. Association = % of trains sent to the right station on the first tap. Sequence = wrong taps per train before the right station (0 wrong taps is 100). This supersedes D17 and the staggered-arrival capture in D24 / 7.1a. Station Master becomes a ladder game (24 levels, one knob per level) and the shared ladder rule moves it. Spec: `docs/superpowers/specs/2026-11-24-station-master-revamp-design.md`. | [Owner 2026-11-24] |
+| D27 | **Baggage Sort has no "don't tap" items** ("hard to read"). Instead a **lives system** punishes dropping a suitcase on the wrong belt, so the resident thinks before placing. **Running out of lives ends the round**, and the resident replays the same level (D20). Self-control's measure changes with it (7.1). This supersedes the Self-control half of D24 and the "don't tap" requirement in 7.1a and 7.3. The count of 3 lives and the exact measure are proposals for the owner (7.1a). | [User 2026-11-27] |
 
 ## 3. Workstreams
 
@@ -173,13 +174,13 @@ Only the game column changes: Garden Keeper's two skills pass to Baggage Sort (D
 | Spot Focus | Attention | Selective attention | Finds the target items among look-alikes | % of targets found; wrong taps counted separately |
 | Spot Focus | Attention | Response speed | Taps the target as soon as it is spotted | median seconds from item appearing to correct tap |
 | Baggage Sort | Attention | Sustained attention | Keeps watch over the garden for the whole round | accuracy in the last third of the round compared with the first third |
-| Baggage Sort | Attention | Self-control | Leaves alone the things that should not be tapped | % of "don't tap" items correctly left alone |
+| Baggage Sort | Attention | Self-control | Checks each suitcase before placing it, rather than dropping it on the first belt that looks right | % of drops onto the right belt (D27; wording of the measure proposed by Claude) |
 | Tiffin Time | Planning | Sequencing | Prepares each tiffin with the steps in the right order | % of orders made in the correct step order |
 | Tiffin Time | Planning | Decision-making | Chooses which order to make first when several are waiting | % of times the most urgent order was handled first |
 | Free Me | Planning | Planning | Plans moves to free the fish | fewest possible moves / moves used x 100 |
 | Free Me | Planning | Problem-solving | Solves the puzzle without help | % of puzzles solved without a hint or restart |
 
-The Baggage Sort rows keep the draft's Garden Keeper wording until Baggage Sort is designed; "the garden" then becomes Baggage Sort's own scene.
+The Baggage Sort Sustained attention row keeps the draft's Garden Keeper wording until Baggage Sort is designed; "the garden" then becomes Baggage Sort's own scene. Its Self-control row was changed by D27.
 
 How each measure maps onto a 0-100 score and onto the bands in 7.2 is deferred (C3 in section 13).
 
@@ -198,7 +199,7 @@ The principle is decided; each specific change below is a proposal for the owner
 | Spot Focus | Selective attention | Partly | Log each find and each wrong tap. The "I can't find it" button (D22) lets "% found" fall below 100. |
 | Spot Focus | Response speed | No | Log the time of each find. The board appearing is the items appearing: the first find is timed from when the board is first painted, each later find from the previous one (D22). |
 | Baggage Sort | Sustained attention | - | Design requirement: a fixed-length round split into thirds, with enough targets in each third to measure. |
-| Baggage Sort | Self-control | - | Design requirement: "don't tap" items that appear and leave on a timer, so each one is a trial the player can resist or not. |
+| Baggage Sort | Self-control | - | Superseded by D27: no "don't tap" items. Proposed [Claude]: the resident has 3 lives; each drop on the wrong belt costs one and the bag returns to the top belt. Log every drop as `{ size, lane, correct, t }`. Self-control = correct drops / all drops. See C21. |
 | Tiffin Time | Sequencing | No | **Numbered dishes**: a 2- or 3-dish order shows its dishes numbered 1, 2, 3 in the speech bubble, as the tiffin's steps. Serving them in that order counts as correct. Scored, not enforced; only multi-dish orders count. |
 | Tiffin Time | Decision-making | No | **Guest types** (D18) give guests an urgency independent of order size. Log which dish is cooked first while guests of different urgency wait. |
 | Free Me | Planning | Partly | Count moves from the last restart (`DIFFICULTY_RULES.md` 3.6). |
@@ -252,7 +253,7 @@ To confirm with the game team. **[Draft]**
 - [ ] Shopping List can ask about today's list again: the second-trip round (7.1a).
 - [x] ~~Station Master records both the arrival order and the platform for each train: staggered arrival (7.1a).~~ Superseded by D26 (2026-11-24).
 - [x] Station Master logs a per-train `{ colour, station, attempts }` and the wrong-tap total each round (D26; `roundMetrics` in `src/games/memory/TrainYard/round.ts`).
-- [ ] Baggage Sort has "don't tap" items as well as targets, appearing and leaving on a timer, in a fixed-length round. (Was Garden Keeper: D15.)
+- [ ] Baggage Sort has a fixed-length round and a lives system for wrong-belt drops, and logs every drop with its time (D27). (Was "don't tap" items: superseded.)
 - [ ] Tiffin Time has orders with different urgency, so there is a right one to do first: guest types (D18).
 - [ ] Tiffin Time multi-dish orders show their dishes numbered, and the serving order is logged (7.1a).
 - [ ] Spot Focus logs the time of each find and of the "I can't find it" button (D22).
@@ -385,6 +386,10 @@ Nothing in this list is assumed anywhere else in the doc.
 | Q4 | How is Free Play reached from the new Home, and from when? | B |
 | C20 | **Retention delay.** The draft asks about today's list "at the end of the session". The proposed second trip (7.1a) asks at the end of the Shopping List visit instead, so the delay is a few rounds, not the rest of the Memory session. Acceptable, or should the second trip wait for the resident's next Shopping List visit that day? And what if a visit has only one round? | C |
 | C18 | **Garden Keeper in Free Play.** Does it stay reachable from Free Play unchanged, or leave the app? | B |
+
+### Resolved (2026-11-27)
+
+- C21: Baggage Sort lives against the measures. Running out of lives ends the round and the resident replays the level [User 2026-11-27]. Proposed [Claude]: a round that ends on lives still counts for Self-control, but only rounds played to the end count for Sustained attention, since the thirds need a full round.
 
 ### Resolved (2026-11-11)
 
