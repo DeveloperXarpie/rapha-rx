@@ -2,19 +2,21 @@ import { LADDER as MARKET_MEMORY } from './marketMemory';
 import { LADDER as SPOT_FOCUS } from './spotFocus';
 import { LADDER as SERVE_GUESTS } from './serveGuests';
 import { LADDER as STATION_MASTER } from './stationMaster';
+import { LADDER as BAGGAGE_SORT } from './baggageSort';
 
 /**
  * The numbered difficulty ladders (plan 3a). These games read their round parameters
  * from a ladder row instead of interpolating a 0-1 score. Bump the version whenever a
  * value changes; every round logs it (DIFFICULTY_RULES S9).
  */
-export const LADDER_VERSION = '0.3';
+export const LADDER_VERSION = '0.4';
 
 const LADDERS: Record<string, readonly unknown[]> = {
   'market-memory': MARKET_MEMORY,
   'spot-focus': SPOT_FOCUS,
   'serve-guests': SERVE_GUESTS,
   'train-yard': STATION_MASTER,
+  'baggage-sort': BAGGAGE_SORT,
 };
 
 export const LADDER_GAMES = Object.keys(LADDERS);

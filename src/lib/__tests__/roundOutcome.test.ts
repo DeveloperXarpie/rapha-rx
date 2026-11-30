@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  marketMemoryOutcome, spotFocusOutcome, serveGuestsOutcome, stationMasterOutcome,
+  marketMemoryOutcome, spotFocusOutcome, serveGuestsOutcome, stationMasterOutcome, baggageSortOutcome,
   shouldAdjustDifficulty, keepsLevelOnFail,
 } from '../roundOutcome';
 
@@ -54,6 +54,16 @@ describe('Station Master outcome (spec 4.3)', () => {
     expect(stationMasterOutcome({ firstTryCorrect: 1, totalTrains: 4 })).toBe('fail');
     expect(stationMasterOutcome({ firstTryCorrect: 3, totalTrains: 8 })).toBe('fail');
   });
+});
+
+describe('Baggage Sort outcome (baggage spec 4.3)', () => {
+  it('fails when lives run out, however accurate', () =>
+    expect(baggageSortOutcome({ endedOnLives: true, firstTimeAccuracy: 1 })).toBe('fail'));
+  it('clears a finished round at 80% first time', () => {
+    expect(baggageSortOutcome({ endedOnLives: false, firstTimeAccuracy: 0.8 })).toBe('clear');
+    expect(baggageSortOutcome({ endedOnLives: false, firstTimeAccuracy: 0.79 })).toBe('hold');
+  });
+  it('replays the same level on a fail', () => expect(keepsLevelOnFail('baggage-sort')).toBe(true));
 });
 
 describe('difficulty after a round', () => {

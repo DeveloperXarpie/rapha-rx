@@ -69,8 +69,8 @@ The rules live in one pure, tested module: `src/lib/sessionLedger.ts`. Spec:
 4. Home plays the unlock animation once (`unlocksSeen`). After the third category the score
    card goes to that category's 10-minute summary, then Home (which offers Free Play once all
    three are done).
-5. Garden Keeper is out of the daily session (FINAL_SPEC D15), so Attention shows Spot Focus
-   until Baggage Sort exists; it is still in Free Play.
+5. Garden Keeper is out of the daily session (FINAL_SPEC D15): Attention shows Spot Focus and
+   Baggage Sort (since v1.44.0). Garden Keeper is still in Free Play.
 6. Saved sessions from before v1.36 (with `plannedGames`/`sessionStarted`) are converted by
    `normalizeSession()`, both from Dexie and, via the persist `merge`, from localStorage.
 
@@ -93,7 +93,7 @@ Single Zustand store with `persist` middleware (localStorage key `brain-training
 Dexie (IndexedDB) database `BrainTrainingDB` with tables: `userProfile`, `sessionState`, `gameProgress`, `difficultyState`, `pendingEvents`. Schema versioning is in the `BrainTrainingDB` constructor — always add a new `.version()` block when changing the schema; never mutate existing versions.
 
 ### Difficulty ladders (`src/lib/ladders/`, since v1.38.0)
-Shopping List, Spot Focus, Tiffin Time and Station Master play from a numbered ladder instead of the 0-1
+Shopping List, Spot Focus, Tiffin Time, Station Master and Baggage Sort play from a numbered ladder instead of the 0-1
 score (DIFFICULTY_RULES). Each game file holds anchor levels; `fillLadder` fills the rest
 and `ladders.test.ts` holds every guardrail - a broken rule is fixed with another anchor,
 never a clamp. A resident starts every game at level 1 each day (the UTC date, so 05:30
@@ -116,17 +116,24 @@ Each game has a `DifficultyState` record (score 0.0–1.0) per user per day. `ge
 - **Registry** in `src/screens/GameRouter.tsx` — maps `gameId` strings to React components + category.
 - **Content generation** — most games have a generator in `src/lib/contentGenerators/` that takes difficulty params and returns randomised content. Called once per round (keyed by `gameKey`).
 - **Game interface** — every game component receives `{ levelConfig: LevelConfig, onLevelComplete: (result: LevelResult) => void, generatedContent? }`. Call `onLevelComplete` with `completed`, `durationSeconds`, and a `metrics` object. Metrics must match what `computePerformanceRatio` expects for that `gameId`.
-- **Round outcome** (`src/lib/roundOutcome.ts`, since v1.37.0) - Shopping List, Spot Focus, Tiffin Time and Station Master judge each round clear / hold / fail on their own measure (Station Master: first-tap share, clear at 0.75, fail under 0.5). A fail shows Replay on the game's round-end card; these four move difficulty only on a clear (hold and fail keep the level). Garden Keeper keeps the old step-down. Shopping List's second trip (`MarketMemory/secondTrip.ts`) runs when Memory completes during a visit of 2+ rounds; `GameRouter` passes each round a `visit` (`{ id, round }`).
+- **Round outcome** (`src/lib/roundOutcome.ts`, since v1.37.0) - Shopping List, Spot Focus, Tiffin Time, Station Master and Baggage Sort judge each round clear / hold / fail on their own measure (Station Master: first-tap share, clear at 0.75, fail under 0.5; Baggage Sort: fail when its 3 lives run out, clear at 0.8 of bags right first time). A fail shows Replay on the game's round-end card; these five move difficulty only on a clear (hold and fail keep the level). Garden Keeper keeps the old step-down. Shopping List's second trip (`MarketMemory/secondTrip.ts`) runs when Memory completes during a visit of 2+ rounds; `GameRouter` passes each round a `visit` (`{ id, round }`).
 - **GameShell** (`src/components/GameShell.tsx`) — wraps every game; handles the exit confirmation, calls `adjustDifficulty`, fires analytics, runs the board-time ticker, and decides whether the level completes its category or the next round starts.
 
 ### Games by category
 | Category | Games |
 |---|---|
 | memory | remember-match, shopping-list-recall, sequence-repeat |
-| attention | spot-focus, focus-filter, word-search |
+| attention | spot-focus, baggage-sort, focus-filter, word-search |
 | executive | morning-routine-quest, recipe-builder, garden-sequencer |
 
 Each game lives in `src/games/<category>/<GameName>/index.tsx` with a `levels.config.ts` (mostly unused now that dynamic difficulty drives params).
+
+### Sound (`src/lib/audio/`, since v1.44.0)
+A shared Web Audio synth engine (buses, reverb, voices, lounge music); no audio files. Baggage
+Sort is the first game to use it (`BaggageSort/sound.ts`, with its levels from the approved
+prototype). Sound obeys `settings.soundEnabled` and suspends while the board is paused. Baggage
+Sort's round runs in a DOM-free `sim.ts` that the board advances each frame, so it is unit-tested;
+`scripts/baggage-smoke.mjs` drives the real board against a dev server.
 
 ### i18n
 `src/lib/i18n.ts` — i18next with `i18next-http-backend`. There is one namespace, `common`,
@@ -138,8 +145,8 @@ These files are precached and revisioned with each build (the `globPatterns` ent
 `vite.config.ts`), so a copy change ships with the code that needs it.
 
 ### Game catalog (`src/lib/gameCatalog.ts`)
-The one map from `gameId` to display key, category and art. Six games are `marquee` —
-they have commissioned tile and splash art. `inDailySession` marks the ones Home offers
+The one map from `gameId` to display key, category and art. Seven games are `marquee` -
+they have tile and splash art. `inDailySession` marks the ones Home offers
 (the marquee games minus Garden Keeper); the other nine are reachable from Free Play and
 fall back to their category icon.
 Adding a game means an entry here **and** in `GameRouter`'s registry.

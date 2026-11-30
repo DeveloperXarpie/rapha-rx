@@ -25,6 +25,7 @@ describe('gameSkills', () => {
     expect(skillsFor('market-memory')).toEqual(['recall', 'retention']);
     expect(skillsFor('train-yard')).toEqual(['sequences', 'association']);
     expect(skillsFor('spot-focus')).toEqual(['selectiveAttention', 'responseTime']);
+    expect(skillsFor('baggage-sort')).toEqual(['sustainedAttention', 'selfControl']);
     expect(skillsFor('serve-guests')).toEqual(['sequencing', 'decisionMaking']);
     expect(skillsFor('clear-the-way')).toEqual(['planning', 'problemSolving']);
     for (const id of Object.keys(SCORED_SKILLS)) expect(skillsFor(id), id).toEqual(SCORED_SKILLS[id]);

@@ -4,6 +4,7 @@ import * as gardenKeeper from '../../games/attention/GardenKeeper/geometry';
 import * as serveGuests from '../../games/executive/ServeTheGuests/geometry';
 import * as marketMemory from '../../games/memory/MarketMemory/geometry';
 import * as stationMaster from '../../games/memory/TrainYard/geometry';
+import * as baggageSort from '../../games/attention/BaggageSort/geometry';
 
 /**
  * Every fixed-canvas board, against the devices residents actually hold.
@@ -46,6 +47,7 @@ const BOARDS = [
   { name: 'ServeTheGuests', g: serveGuests },
   { name: 'MarketMemory', g: marketMemory },
   { name: 'StationMaster', g: stationMaster },
+  { name: 'BaggageSort', g: baggageSort },
 ];
 
 /** The play box a device gives a board: the full height, and the capped column width. */

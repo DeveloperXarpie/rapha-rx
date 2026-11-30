@@ -4,6 +4,7 @@ import * as gardenKeeper from '../../games/attention/GardenKeeper/geometry';
 import * as serveGuests from '../../games/executive/ServeTheGuests/geometry';
 import * as marketMemory from '../../games/memory/MarketMemory/geometry';
 import * as stationMaster from '../../games/memory/TrainYard/geometry';
+import * as baggageSort from '../../games/attention/BaggageSort/geometry';
 
 /**
  * The app sits in an upright column capped at `64dvh` (styles/index.css,
@@ -24,6 +25,7 @@ const BOARDS = [
   { name: 'ServeTheGuests', w: serveGuests.CANVAS_W, h: serveGuests.CANVAS_H },
   { name: 'MarketMemory', w: marketMemory.CANVAS_W, h: marketMemory.CANVAS_H },
   { name: 'StationMaster', w: stationMaster.CANVAS_W, h: stationMaster.CANVAS_H },
+  { name: 'BaggageSort', w: baggageSort.CANVAS_W, h: baggageSort.CANVAS_H },
 ];
 
 describe('the portrait column never shrinks a board', () => {

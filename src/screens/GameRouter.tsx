@@ -12,7 +12,7 @@ import {
   getRecipeBuilderParams, getGardenSequencerParams,
   getServeGuestsParams, getMarketMemoryParams, getGardenKeeperParams,
   getClearTheWayParams,
-  type StationMasterParams,
+  type StationMasterParams, type BaggageSortParams,
 } from '../lib/dynamicDifficulty';
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import GameShell, { type LevelResult } from '../components/GameShell';
@@ -34,6 +34,7 @@ import ServeTheGuests from '../games/executive/ServeTheGuests';
 import ClearTheWay from '../games/executive/ClearTheWay';
 import PicturePostcard from '../games/memory/PicturePostcard';
 import StationMaster from '../games/memory/TrainYard';
+import BaggageSort from '../games/attention/BaggageSort';
 import MarketMemory from '../games/memory/MarketMemory';
 
 // (all games now use the dynamic difficulty system — no static level imports needed)
@@ -61,6 +62,7 @@ const GAME_REGISTRY: Record<string, GameEntry> = {
   'remember-match':         { component: RememberMatch,       category: 'memory'    },
   'picture-postcard':       { component: PicturePostcard,     category: 'memory'    },
   'train-yard':             { component: StationMaster,       category: 'memory'    },
+  'baggage-sort':           { component: BaggageSort,         category: 'attention' },
   'market-memory':          { component: MarketMemory,        category: 'memory'    },
   'shopping-list-recall':   { component: ShoppingListRecall,  category: 'memory'    },
   'sequence-repeat':        { component: SequenceRepeat,      category: 'memory'    },
@@ -170,6 +172,15 @@ function generateContentForGame(
   if (gameId === 'train-yard') {
     // Station Master has no score curve: off the ladder it plays the ladder's first rung.
     const params = ladderParams(gameId, onLadder ? level : 1) as StationMasterParams;
+    return {
+      levelConfig: { id: levelId, labelKey: `level.${level}`, params: params as unknown as Record<string, unknown> },
+      generatedContent: undefined,
+    };
+  }
+
+  if (gameId === 'baggage-sort') {
+    // No score curve either: off the ladder it plays the first rung.
+    const params = ladderParams(gameId, onLadder ? level : 1) as BaggageSortParams;
     return {
       levelConfig: { id: levelId, labelKey: `level.${level}`, params: params as unknown as Record<string, unknown> },
       generatedContent: undefined,

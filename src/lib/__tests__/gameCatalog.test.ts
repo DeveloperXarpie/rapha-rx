@@ -9,16 +9,16 @@ const PUBLIC = join(process.cwd(), 'public');
 const asFile = (webPath: string) => join(PUBLIC, webPath.replace(/^\//, ''));
 
 describe('gameCatalog', () => {
-  it('names exactly the six marquee games from the spec', () => {
+  it('names exactly the seven marquee games', () => {
     expect(marqueeGames().map((g) => g.id).sort()).toEqual([
-      'clear-the-way', 'garden-keeper', 'market-memory',
+      'baggage-sort', 'clear-the-way', 'garden-keeper', 'market-memory',
       'serve-guests', 'spot-focus', 'train-yard',
     ]);
   });
 
-  it('offers five games in the daily session, without Garden Keeper', () => {
+  it('offers six games in the daily session, without Garden Keeper', () => {
     expect(sessionGamesByCategory('memory').map((g) => g.id)).toEqual(['market-memory', 'train-yard']);
-    expect(sessionGamesByCategory('attention').map((g) => g.id)).toEqual(['spot-focus']);
+    expect(sessionGamesByCategory('attention').map((g) => g.id)).toEqual(['spot-focus', 'baggage-sort']);
     expect(sessionGamesByCategory('executive').map((g) => g.id)).toEqual(['serve-guests', 'clear-the-way']);
     expect(getGame('garden-keeper')!.marquee).toBe(true);
   });

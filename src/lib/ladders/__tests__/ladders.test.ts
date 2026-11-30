@@ -3,7 +3,10 @@ import * as MM from '../marketMemory';
 import * as SF from '../spotFocus';
 import * as SG from '../serveGuests';
 import * as SM from '../stationMaster';
+import * as BS from '../baggageSort';
 import { isLadderGame, ladderLength, ladderParams, LADDER_VERSION } from '../index';
+import { MIN_BAG_GAP_PX } from '../../../games/attention/BaggageSort/geometry';
+import { MAX_CAPACITY } from '../../../games/attention/BaggageSort/lanes';
 import { COOK_BANDS } from '../../../games/executive/ServeTheGuests/model';
 
 /** Every guardrail names the level it fails at, so the fix is an anchor at that level. */
@@ -12,12 +15,12 @@ function eachLevel<T>(rows: T[], check: (row: T, prev: T | undefined, level: num
 }
 
 describe('ladder index', () => {
-  it('knows the four ladder games and their lengths', () => {
-    expect(['market-memory', 'spot-focus', 'serve-guests', 'train-yard'].every(isLadderGame)).toBe(true);
+  it('knows the five ladder games and their lengths', () => {
+    expect(['market-memory', 'spot-focus', 'serve-guests', 'train-yard', 'baggage-sort'].every(isLadderGame)).toBe(true);
     expect(isLadderGame('garden-sequencer')).toBe(false);
-    expect([ladderLength('market-memory'), ladderLength('spot-focus'), ladderLength('serve-guests'), ladderLength('train-yard')])
-      .toEqual([20, 24, 30, 24]);
-    expect(LADDER_VERSION).toBe('0.3');
+    expect([ladderLength('market-memory'), ladderLength('spot-focus'), ladderLength('serve-guests'), ladderLength('train-yard'), ladderLength('baggage-sort')])
+      .toEqual([20, 24, 30, 24, 28]);
+    expect(LADDER_VERSION).toBe('0.4');
   });
   it('clamps a level to the ladder', () => {
     expect(ladderParams('spot-focus', 0)).toEqual(SF.LADDER[0]);
@@ -26,7 +29,7 @@ describe('ladder index', () => {
 });
 
 describe('every ladder keeps its anchors verbatim', () => {
-  it.each([['market-memory', MM], ['spot-focus', SF], ['serve-guests', SG], ['train-yard', SM]] as const)('%s', (_id, mod) => {
+  it.each([['market-memory', MM], ['spot-focus', SF], ['serve-guests', SG], ['train-yard', SM], ['baggage-sort', BS]] as const)('%s', (_id, mod) => {
     for (const a of mod.ANCHORS) expect(mod.LADDER[a.level - 1]).toEqual(a.values);
   });
 });
@@ -189,4 +192,38 @@ describe('Station Master guardrails (DIFFICULTY_RULES 3.2, spec section 7)', () 
     expect(r.signMsPerStation, `level ${level}`).toBeGreaterThanOrEqual(p.signMsPerStation - 125);
     expect(r.retentionHoldMs, `level ${level}`).toBeLessThanOrEqual(p.retentionHoldMs + 500);
   }));
+});
+
+describe('Baggage Sort guardrails (baggage spec section 7)', () => {
+  /** Each knob's size of step, signed the way that makes the game harder. */
+  const STEP: Record<string, number> = {
+    sizes: 1, colours: 1, beltSpeed: 10, spawnIntervalMs: -1000, bagCount: 3, laneCapacity: -1, slideSpeed: -20,
+  };
+  it('stays within hard limits', () => eachLevel(BS.LADDER, (r, _p, level) => {
+    expect([2, 3, 4], `level ${level}`).toContain(r.sizes);
+    expect(r.colours, `level ${level}`).toBeGreaterThanOrEqual(1);
+    expect(r.colours, `level ${level}`).toBeLessThanOrEqual(7);
+    expect(r.laneCapacity, `level ${level}`).toBeGreaterThanOrEqual(1);
+    expect(r.laneCapacity, `level ${level}`).toBeLessThanOrEqual(MAX_CAPACITY);
+  }));
+  it('leaves a Large bag of belt between bags', () => eachLevel(BS.LADDER, (r, _p, level) =>
+    expect((r.beltSpeed * r.spawnIntervalMs) / 1000, `level ${level}`).toBeGreaterThanOrEqual(MIN_BAG_GAP_PX)));
+  it('splits into thirds of four bags or more', () => eachLevel(BS.LADDER, (r, _p, level) => {
+    expect(r.bagCount % 3, `level ${level}`).toBe(0);
+    expect(r.bagCount / 3, `level ${level}`).toBeGreaterThanOrEqual(4);
+  }));
+  it('makes exactly one knob harder by one step a level', () => eachLevel(BS.LADDER, (r, p, level) => {
+    if (!p) return;
+    const changed = (Object.keys(r) as (keyof typeof r)[]).filter((k) => r[k] !== p[k]);
+    expect(changed.length, `level ${level}: ${changed.join(', ')}`).toBe(1);
+    expect(r[changed[0]] - p[changed[0]], `level ${level}: ${changed[0]}`).toBe(STEP[changed[0]]);
+  }));
+  it('runs from the gentlest board to the fullest', () => {
+    expect(BS.LADDER[0]).toEqual({
+      sizes: 2, colours: 2, beltSpeed: 50, spawnIntervalMs: 6000, bagCount: 12, laneCapacity: 3, slideSpeed: 200,
+    });
+    expect(BS.LADDER[27]).toEqual({
+      sizes: 4, colours: 7, beltSpeed: 120, spawnIntervalMs: 2000, bagCount: 24, laneCapacity: 1, slideSpeed: 140,
+    });
+  });
 });

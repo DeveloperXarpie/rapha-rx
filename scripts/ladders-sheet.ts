@@ -22,6 +22,7 @@ import * as MM from '../src/lib/ladders/marketMemory';
 import * as SF from '../src/lib/ladders/spotFocus';
 import * as SG from '../src/lib/ladders/serveGuests';
 import * as SM from '../src/lib/ladders/stationMaster';
+import * as BS from '../src/lib/ladders/baggageSort';
 
 const WORKBOOK = 'docs/redesign-v2/DIFFICULTY_LADDERS.xlsx';
 
@@ -33,6 +34,7 @@ const CURRENT: Record<string, SheetLadder<object>> = {
   'spot-focus': { length: SF.LENGTH, anchors: SF.ANCHORS },
   'serve-guests': { length: SG.LENGTH, anchors: SG.ANCHORS },
   'train-yard': { length: SM.LENGTH, anchors: SM.ANCHORS },
+  'baggage-sort': { length: BS.LENGTH, anchors: BS.ANCHORS },
 };
 
 // ─── Layout ───────────────────────────────────────────────────────────────────

@@ -4,12 +4,13 @@ import type {
 } from '../../dynamicDifficulty';
 import {
   anchorsToRows, GAME_SHEETS, MARKET_MEMORY_SHEET, rowsToAnchors, SERVE_GUESTS_SHEET, SheetError,
-  SPOT_FOCUS_SHEET, STATION_MASTER_SHEET, type GameSheet, type SheetLadder, type SheetRow,
+  SPOT_FOCUS_SHEET, STATION_MASTER_SHEET, BAGGAGE_SORT_SHEET, type GameSheet, type SheetLadder, type SheetRow,
 } from '../sheet';
 import * as MM from '../marketMemory';
 import * as SF from '../spotFocus';
 import * as SG from '../serveGuests';
 import * as SM from '../stationMaster';
+import * as BS from '../baggageSort';
 
 function problemsOf(fn: () => unknown): string[] {
   try { fn(); } catch (e) { if (e instanceof SheetError) return e.problems; throw e; }
@@ -63,7 +64,8 @@ describe('ladder sheet round trip', () => {
     roundTrip(SPOT_FOCUS_SHEET, { length: SF.LENGTH, anchors: SF.ANCHORS });
     roundTrip(SERVE_GUESTS_SHEET, { length: SG.LENGTH, anchors: SG.ANCHORS });
     roundTrip(STATION_MASTER_SHEET, { length: SM.LENGTH, anchors: SM.ANCHORS });
-    expect(GAME_SHEETS).toHaveLength(4);
+    roundTrip(BAGGAGE_SORT_SHEET, { length: BS.LENGTH, anchors: BS.ANCHORS });
+    expect(GAME_SHEETS).toHaveLength(5);
   });
 
   it('marks the levels between anchors as filled', () => {

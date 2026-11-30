@@ -83,5 +83,6 @@ describe('ladder games in the jumper (plan 3a)', () => {
     expect(debugLevelFor('serve-guests', 30)).toBe(30);
     expect(debugLevelFor('train-yard', 30)).toBe(24);
     expect(debugLevelFor('train-yard', 4)).toBe(4);
+    expect(debugLevelFor('baggage-sort', 40)).toBe(28);
   });
 });

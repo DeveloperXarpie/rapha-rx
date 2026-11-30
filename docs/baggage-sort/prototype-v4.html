@@ -1,0 +1,830 @@
+<title>Baggage Sort Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+  /* Layout: one portrait stage (941 x 1672, the art's own size) scaled to fit; tuning drawer slides over it. */
+  :root {
+    --ground: #0f2340;
+    --ink: #1d2a44;
+    --paper: #fff7e6;
+    --amber: #f5a524;
+    --amber-deep: #c97a00;
+    --go: #2f9e5b;
+    --stop: #e2483d;
+    --soft: #6b7896;
+    --font: "Baloo 2", "Nunito", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font);
+    overflow: hidden;
+    padding-left: max(0px, env(safe-area-inset-left, 0px));
+    padding-right: max(0px, env(safe-area-inset-right, 0px));
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #wrap { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  #stage {
+    position: absolute; left: 0; top: 0;
+    width: 941px; height: 1672px;
+    transform-origin: 0 0;
+    background: url(img/bg.jpg) center / cover no-repeat;
+    overflow: hidden;
+  }
+
+  /* Moving belts, drawn over the painted ones */
+  .topbelt {
+    position: absolute; left: 0; top: 534px; width: 941px; height: 96px;
+    clip-path: path("M0 14 Q470 -4 941 14 L941 96 Q470 86 0 96 Z");
+    background:
+      linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,0) 40%, rgba(255,255,255,.06) 92%, rgba(0,0,0,.2)),
+      repeating-linear-gradient(90deg, rgba(0,0,0,.55) 0 3px, rgba(255,255,255,.10) 3px 5px, transparent 5px 34px),
+      linear-gradient(180deg, #1c2027, #343a45);
+  }
+  .roller {
+    position: absolute; width: 52px; height: 52px; border-radius: 50%;
+    border: 5px solid #262b33;
+    background:
+      radial-gradient(circle, #d7dde4 0 5px, #7b8591 6px 9px, transparent 10px),
+      conic-gradient(#c4ccd5 0 22deg, #66707c 22deg 120deg, #c4ccd5 120deg 142deg, #66707c 142deg 240deg, #c4ccd5 240deg 262deg, #66707c 262deg 360deg);
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.25), 0 3px 6px rgba(0,0,0,.4);
+  }
+  .lanebelt {
+    position: absolute; top: 912px; height: 350px;
+    background-repeat: repeat-y, repeat, no-repeat, no-repeat;
+  }
+  .lanebelt::after {
+    content: ""; position: absolute; inset: 0;
+    background: rgba(30,6,6,.45); opacity: 0; transition: opacity .25s;
+  }
+  .lanebelt.full::after { opacity: 1; }
+
+  /* Holding indicator: a lamp per place on the belt, and a barrier arm when full */
+  .lamps {
+    position: absolute; top: 708px; height: 46px; padding: 0 12px;
+    display: flex; gap: 10px; align-items: center; justify-content: center;
+    background: #1e232b; border: 4px solid #3a414c; border-radius: 26px;
+    transform: translateX(-50%); z-index: 6;
+    box-shadow: 0 4px 8px rgba(0,0,0,.35);
+    transition: background .2s, border-color .2s;
+  }
+  .lamp {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #3f6b4f; box-shadow: inset 0 -3px 0 rgba(0,0,0,.35);
+    transition: background .2s, box-shadow .2s;
+  }
+  .lamp.on { background: #ffc233; box-shadow: 0 0 12px #ffc233, inset 0 -3px 0 rgba(0,0,0,.2); }
+  .lamps.full { background: #5a1410; border-color: var(--stop); }
+  .lamps.full .lamp { background: #ff5a4a; box-shadow: 0 0 14px #ff5a4a; }
+  .lamps.flash { animation: flash .5s 2; }
+  @keyframes flash { 50% { transform: translateX(-50%) scale(1.25); } }
+  .barrier {
+    position: absolute; top: 918px; height: 38px; z-index: 7;
+    transform-origin: 0 50%; transform: scaleX(0); opacity: 0;
+    transition: transform .35s cubic-bezier(.4,1.5,.5,1), opacity .15s;
+    border-radius: 19px; border: 4px solid #2a2f36;
+    background: repeating-linear-gradient(135deg, #ffcf2e 0 26px, #20242b 26px 52px);
+    box-shadow: 0 6px 10px rgba(0,0,0,.45);
+    display: grid; place-items: center;
+  }
+  .barrier span {
+    background: var(--stop); color: #fff; font-weight: 800; font-size: 26px; line-height: 1;
+    padding: 4px 14px 2px; border-radius: 10px; letter-spacing: .06em; opacity: 0; transition: opacity .2s;
+  }
+  .barrier.down { transform: scaleX(1); opacity: 1; }
+  .barrier.down span { opacity: 1; }
+  .barrier.shake { animation: shake .4s; }
+  @keyframes shake { 25% { translate: -10px 0; } 75% { translate: 10px 0; } }
+
+  .lanehit {
+    position: absolute; top: 760px; height: 700px; border-radius: 28px;
+    pointer-events: none; transition: background .15s, box-shadow .15s; z-index: 4;
+  }
+  .lanehit.hover { background: rgba(255,214,64,.16); box-shadow: inset 0 0 0 6px rgba(255,214,64,.8); }
+  .lanehit.nogo { background: rgba(226,72,61,.16); box-shadow: inset 0 0 0 6px rgba(226,72,61,.8); }
+
+  .bag {
+    position: absolute; left: 0; top: 0;
+    transform-origin: 50% 100%;
+    will-change: transform;
+    cursor: grab;
+    -webkit-user-drag: none;
+    z-index: 10;
+    filter: drop-shadow(0 6px 4px rgba(0,0,0,.3));
+  }
+  .bag.held { cursor: grabbing; filter: drop-shadow(0 22px 16px rgba(0,0,0,.35)); z-index: 30; }
+  .bag.inlane { pointer-events: none; z-index: 8; }
+  .bag.glow { animation: glow .5s ease-in-out infinite alternate; }
+  .bag.fade { opacity: 0; transition: opacity .45s ease; }
+  @keyframes glow {
+    from { filter: drop-shadow(0 0 6px rgba(255,214,64,.7)) brightness(1.05); }
+    to   { filter: drop-shadow(0 0 26px rgba(255,214,64,1)) brightness(1.25); }
+  }
+
+  .hud { position: absolute; top: 36px; left: 36px; right: 36px; display: flex; justify-content: space-between; align-items: center; z-index: 40; }
+  .pill {
+    background: rgba(255,247,230,.94); color: var(--ink);
+    border: 4px solid var(--amber); border-radius: 999px;
+    padding: 10px 30px; font-size: 40px; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 6px 0 var(--amber-deep);
+  }
+  .iconbtn {
+    width: 96px; height: 96px; border-radius: 50%;
+    background: rgba(255,247,230,.94); border: 4px solid var(--amber);
+    box-shadow: 0 6px 0 var(--amber-deep);
+    display: grid; place-items: center; cursor: pointer; padding: 0;
+  }
+  .iconbtn svg { width: 52px; height: 52px; }
+  .hudbtns { display: flex; gap: 24px; }
+  .drawer h4 { margin: 8px 0 0; font-size: 20px; }
+  .iconbtn:focus-visible, .btn:focus-visible { outline: 6px solid #fff; outline-offset: 4px; }
+
+  .toast {
+    position: absolute; left: 50%; top: 190px; transform: translateX(-50%) translateY(-20px);
+    background: var(--paper); color: var(--ink); border-radius: 28px;
+    padding: 20px 40px; font-size: 44px; font-weight: 700; white-space: nowrap;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25); opacity: 0; transition: opacity .2s, transform .2s;
+    z-index: 45; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .screen { position: absolute; inset: 0; z-index: 60; }
+  #start { background: url(img/start.jpg) center / cover no-repeat; }
+  #startBtn { position: absolute; left: 190px; top: 1405px; width: 560px; height: 190px; border-radius: 95px; background: transparent; border: 0; cursor: pointer; }
+  #startBtn:focus-visible { outline: 8px solid #fff; }
+  #end { background: rgba(15,35,64,.55); display: grid; place-items: center; }
+  .card {
+    background: var(--paper); border-radius: 48px; padding: 64px 70px; width: 720px;
+    border: 6px solid var(--amber); box-shadow: 0 14px 0 var(--amber-deep), 0 30px 60px rgba(0,0,0,.35);
+    text-align: center; display: grid; gap: 28px;
+  }
+  .card h2 { margin: 0; font-size: 84px; line-height: 1; color: var(--ink); font-weight: 800; }
+  .stats { display: grid; grid-template-columns: 1fr auto; gap: 14px 30px; font-size: 42px; text-align: left; }
+  .stats b { font-variant-numeric: tabular-nums; text-align: right; }
+  .btn {
+    font-family: var(--font); font-size: 52px; font-weight: 800; color: #fff;
+    background: var(--go); border: 0; border-radius: 999px; padding: 22px 0; cursor: pointer;
+    box-shadow: 0 10px 0 #1f6e3f;
+  }
+  .btn:active { transform: translateY(6px); box-shadow: 0 4px 0 #1f6e3f; }
+
+  /* Tuning drawer (real CSS pixels, outside the scaled stage) */
+  #tune {
+    position: fixed; inset: 0; z-index: 100; background: rgba(8,16,30,.55);
+    display: flex; justify-content: flex-end;
+  }
+  .drawer {
+    width: min(380px, 100%); height: 100%; overflow-y: auto; background: var(--paper); color: var(--ink);
+    padding: calc(20px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) 20px;
+    display: flex; flex-direction: column; gap: 16px; font-size: 16px; touch-action: pan-y;
+  }
+  .drawer h3 { margin: 0; font-size: 26px; line-height: 1.1; }
+  .drawer p { margin: 0; color: var(--soft); line-height: 1.4; }
+  .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .presets button, .drawer .apply {
+    font-family: var(--font); font-size: 18px; font-weight: 700; border-radius: 12px; padding: 8px 0; cursor: pointer;
+    border: 2px solid var(--amber); background: #fff; color: var(--ink);
+  }
+  .presets button[aria-pressed="true"] { background: var(--amber); color: var(--ink); }
+  .row { display: grid; gap: 4px; }
+  .row label { display: flex; justify-content: space-between; font-weight: 700; }
+  .row output { font-variant-numeric: tabular-nums; color: var(--amber-deep); }
+  .row input[type=range] { width: 100%; accent-color: var(--amber-deep); }
+  .check { display: flex; gap: 10px; align-items: center; font-weight: 700; }
+  .check input { width: 22px; height: 22px; accent-color: var(--amber-deep); }
+  .drawer .apply { background: var(--go); color: #fff; border-color: var(--go); font-size: 20px; padding: 12px 0; }
+  .drawer .close { background: transparent; border: 0; color: var(--soft); font: inherit; cursor: pointer; text-decoration: underline; }
+  @media (prefers-reduced-motion: reduce) {
+    .bag.glow { animation: none; filter: drop-shadow(0 0 20px rgba(255,214,64,1)); }
+    .barrier.shake, .lamps.flash { animation: none; }
+  }
+</style>
+
+<div id="wrap">
+  <div id="stage">
+    <div class="topbelt" id="topbelt"></div>
+    <div class="roller" id="rollL" style="left:-7px; top:642px"></div>
+    <div class="roller" id="rollR" style="left:896px; top:642px"></div>
+    <div class="hud">
+      <div class="pill" id="count">Sorted 0 of 12</div>
+      <div class="hudbtns">
+        <button class="iconbtn" id="muteBtn" aria-label="Sound on" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1d2a44" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#1d2a44"/><path id="waves" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="cross" d="M16 9l6 6M22 9l-6 6" hidden/></svg>
+        </button>
+        <button class="iconbtn" id="tuneBtn" aria-label="Difficulty settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1d2a44" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.3"/><circle cx="10" cy="17" r="2.3"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="screen" id="start"><button id="startBtn" aria-label="Start"></button></div>
+    <div class="screen" id="end" hidden>
+      <div class="card">
+        <h2 id="endTitle">All sorted!</h2>
+        <div class="stats">
+          <span>Bags sorted</span><b id="sSorted">0</b>
+          <span>Wrong belt tries</span><b id="sWrong">0</b>
+          <span id="lMissed">Bags that went round again</span><b id="sMissed">0</b>
+          <span>Time</span><b id="sTime">0:00</b>
+        </div>
+        <button class="btn" id="againBtn">Play again</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tune" hidden>
+  <div class="drawer" role="dialog" aria-label="Difficulty settings">
+    <h3>Difficulty</h3>
+    <p>Prototype controls for trying out levels. Applying restarts the round.</p>
+    <div class="presets" id="presets">
+      <button data-p="easy">Easy</button><button data-p="medium">Medium</button><button data-p="hard">Hard</button>
+    </div>
+    <div id="sliders"></div>
+    <label class="check"><input type="checkbox" id="recirc"> Missed bags come round again</label>
+    <button class="apply" id="applyBtn">Apply and restart</button>
+    <button class="close" id="closeBtn">Close without changes</button>
+    <h4>Sound</h4>
+    <p>These change straight away.</p>
+    <div class="row"><label for="v-amb"><span>Airport background</span><output id="ov-amb"></output></label><input type="range" id="v-amb" min="0" max="100" step="5"></div>
+    <div class="row"><label for="v-mus"><span>Music</span><output id="ov-mus"></output></label><input type="range" id="v-mus" min="0" max="100" step="5"></div>
+    <div class="row"><label for="v-fx"><span>Belts and bags</span><output id="ov-fx"></output></label><input type="range" id="v-fx" min="0" max="100" step="5"></div>
+  </div>
+</div>
+
+<script>
+// ---- Sound: everything is synthesised with Web Audio, no files ----
+const Sound = (() => {
+  let ctx, master, fx, wet, amb, mus, verb, noiseBuf, brownBuf, motorGain, motorOscs = [], babbleTimer, chimeTimer, muted = false;
+  const vol = { amb: 0.5, fx: 0.8, mus: 0.5 };
+  const PENT = [523.25, 587.33, 659.25, 783.99, 880.0];
+
+  function makeNoise(seconds, brown) {
+    const b = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate), d = b.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) {
+      const w = Math.random() * 2 - 1;
+      if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w;
+    }
+    return b;
+  }
+  function makeImpulse(seconds, decay) {
+    const len = ctx.sampleRate * seconds, b = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
+    return b;
+  }
+  const now = () => ctx.currentTime;
+  function tone(freq, t, dur, type, peak, dest, attack = 0.005, endFreq) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || fx); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(t, dur, type, freq, q, peak, dest, endFreq) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noiseBuf; f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+    if (endFreq) f.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + Math.min(0.01, dur / 3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(dest || fx);
+    s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+  }
+  function bell(freq, t, peak, dest = wet, len = 1.2) {
+    tone(freq, t, len, 'sine', peak, dest, 0.004);
+    tone(freq * 2.01, t, len * 0.5, 'sine', peak * 0.35, dest, 0.004);
+    tone(freq * 3.02, t, len * 0.3, 'sine', peak * 0.12, dest, 0.004);
+  }
+
+  function startAmbience() {
+    // Hall rumble: air handling and distant traffic
+    const hall = ctx.createBufferSource(); hall.buffer = brownBuf; hall.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
+    const hg = ctx.createGain(); hg.gain.value = 0.1;
+    hall.connect(lp); lp.connect(hg); hg.connect(amb); hall.start();
+    // Crowd murmur: noise through moving voice-like bands
+    const babble = ctx.createBufferSource(); babble.buffer = noiseBuf; babble.loop = true;
+    const bus = ctx.createGain(); bus.gain.value = 0.1; bus.connect(amb);
+    const bandG = [450, 950, 1650].map(fq => {
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = 5;
+      const g = ctx.createGain(); g.gain.value = 0.3;
+      babble.connect(f); f.connect(g); g.connect(bus); return { f, g, fq };
+    });
+    const send = ctx.createGain(); send.gain.value = 0.08; bus.connect(send); send.connect(verb);
+    babble.start();
+    babbleTimer = setInterval(() => {
+      const t = now();
+      bandG.forEach(b => {
+        b.g.gain.setTargetAtTime(Math.pow(Math.random(), 2) * 0.8, t, 0.07);
+        b.f.frequency.setTargetAtTime(b.fq * (0.85 + Math.random() * 0.3), t, 0.1);
+      });
+    }, 130);
+    const scheduleChime = first => { chimeTimer = setTimeout(() => { paChime(); scheduleChime(); }, first ? 7000 : 26000 + Math.random() * 20000); };
+    scheduleChime(true);
+  }
+  function paChime(t = now()) {
+    // The three-note airport announcement chime, far away in a big hall
+    const g = ctx.createGain(); g.gain.value = 0.5; g.connect(amb);
+    const s = ctx.createGain(); s.gain.value = 0.3; g.connect(s); s.connect(verb);
+    [523.25, 659.25, 783.99].forEach((f, i) => bell(f, t + i * 0.42, 0.16, g, 1.6));
+  }
+  // Soft lounge music: electric piano chords, round bass, a few vibraphone notes, brushes.
+  const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+  const SONG = [ // [bass root, chord voicing]
+    [48, [64, 67, 71, 74]], [45, [64, 67, 69, 72]], [50, [65, 69, 72, 76]], [43, [65, 67, 71, 74]],
+    [52, [62, 67, 71, 74]], [45, [61, 64, 67, 71]], [50, [65, 69, 72, 74]], [43, [62, 65, 67, 71]],
+  ];
+  const BEAT = 60 / 84;
+  function epiano(f, t, dur, peak) {
+    const car = ctx.createOscillator(), mod = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
+    car.frequency.value = f; mod.frequency.value = f; car.type = mod.type = 'sine';
+    mg.gain.setValueAtTime(f * 1.2, t); mg.gain.exponentialRampToValueAtTime(f * 0.08, t + 0.6);
+    mod.connect(mg); mg.connect(car.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(peak * 0.35, t + 0.5);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    car.connect(g); g.connect(mus); car.start(t); mod.start(t); car.stop(t + dur + 0.05); mod.stop(t + dur + 0.05);
+  }
+  function bass(f, t, dur) {
+    const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 400;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(lp); lp.connect(g); g.connect(mus); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function vibe(f, t) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), trem = ctx.createOscillator(), tg = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = f; trem.frequency.value = 5.5; tg.gain.value = 0.02;
+    trem.connect(tg); tg.connect(g.gain);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.06, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+    o.connect(g); g.connect(mus); o.start(t); trem.start(t); o.stop(t + 1.5); trem.stop(t + 1.5);
+  }
+  function brush(t, peak) { noise(t, 0.09, 'highpass', 6500, 0.7, peak, mus); }
+  function startMusic() {
+    let bar = 0, next = now() + 0.3, lastNote = 72;
+    const scale = [60, 62, 64, 67, 69, 72, 74, 76, 79];
+    setInterval(() => {
+      while (next < now() + 0.5) {
+        const [root, chord] = SONG[bar % SONG.length], t = next;
+        chord.forEach(n => epiano(midi(n), t, BEAT * 1.9, 0.035));
+        chord.forEach(n => epiano(midi(n), t + BEAT * 2.5, BEAT * 1.3, 0.022));
+        bass(midi(root), t, BEAT * 1.8);
+        bass(midi(root + 7), t + BEAT * 2, BEAT * 1.6);
+        for (let e = 0; e < 8; e++) brush(t + e * BEAT / 2 + (e % 2 ? BEAT * 0.08 : 0), e % 2 ? 0.012 : 0.02);
+        if (bar % 2 === 1 || Math.random() < 0.4) {
+          for (let e = 0; e < 8; e++) {
+            if (Math.random() < 0.28) {
+              let i = scale.indexOf(lastNote); if (i < 0) i = 4;
+              i = clampI(i + [-2, -1, -1, 1, 1, 2][Math.random() * 6 | 0], 0, scale.length - 1);
+              lastNote = scale[i]; vibe(midi(lastNote), t + e * BEAT / 2);
+            }
+          }
+        }
+        bar++; next += BEAT * 4;
+      }
+    }, 120);
+  }
+  const clampI = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  function startMotor() {
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 170;
+    motorGain = ctx.createGain(); motorGain.gain.value = 0;
+    [[46, 'sawtooth', 0.5], [92, 'square', 0.12], [47.3, 'sawtooth', 0.4]].forEach(([f, type, v]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.value = v;
+      o.connect(g); g.connect(lp); o.start(); motorOscs.push({ o, base: f });
+    });
+    lp.connect(motorGain); motorGain.connect(fx);
+  }
+
+  return {
+    start() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        ctx = new AC();
+        master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
+        fx = ctx.createGain(); fx.gain.value = vol.fx; fx.connect(master);
+        amb = ctx.createGain(); amb.gain.value = vol.amb; amb.connect(master);
+        verb = ctx.createConvolver(); verb.buffer = makeImpulse(1.3, 3.5);
+        const vg = ctx.createGain(); vg.gain.value = 0.18; verb.connect(vg); vg.connect(master);
+        wet = ctx.createGain(); wet.connect(fx); const ws = ctx.createGain(); ws.gain.value = 0.1; wet.connect(ws); ws.connect(verb);
+        noiseBuf = makeNoise(2, false); brownBuf = makeNoise(4, true);
+        mus = ctx.createGain(); mus.gain.value = vol.mus; mus.connect(master);
+        const msend = ctx.createGain(); msend.gain.value = 0.06; mus.connect(msend); msend.connect(verb);
+        startAmbience(); startMotor(); startMusic();
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+    },
+    pause(on) { if (!ctx) return; on ? ctx.suspend() : ctx.resume(); },
+    setVolume(which, v) { vol[which] = v; if (ctx) ({ amb, fx, mus })[which].gain.setTargetAtTime(v, now(), 0.05); },
+    get volume() { return { ...vol }; },
+    toggleMute() { muted = !muted; if (ctx) master.gain.setTargetAtTime(muted ? 0 : 1, now(), 0.05); return muted; },
+    motor(running, speed) {
+      if (!ctx) return; const t = now();
+      motorGain.gain.setTargetAtTime(running ? 0.05 + speed / 200 * 0.05 : 0, t, 0.25);
+      motorOscs.forEach(m => m.o.frequency.setTargetAtTime(m.base * (0.75 + speed / 250), t, 0.3));
+    },
+    tick() { if (!ctx) return; const t = now(); noise(t, 0.03, 'bandpass', 1500, 3, 0.05); tone(130, t, 0.05, 'sine', 0.03); },
+    pick() { if (!ctx) return; const t = now(); tone(1700, t, 0.03, 'triangle', 0.05); noise(t, 0.16, 'bandpass', 600, 1.5, 0.08, fx, 2400); },
+    whoosh() { if (!ctx) return; noise(now(), 0.28, 'bandpass', 2200, 1.2, 0.07, fx, 450); },
+    thud(size, k = 1, rattle = true) {
+      if (!ctx) return; const t = now(), f = 150 - size * 24;
+      tone(f * 1.7, t, 0.18, 'sine', 0.5 * k, fx, 0.003, f * 0.55);
+      noise(t, 0.09, 'lowpass', 1000 - size * 150, 0.8, 0.35 * k);
+      if (rattle) [0.03, 0.06, 0.1].forEach((d, i) => noise(t + d, 0.02, 'bandpass', 2800, 4, 0.07 * k / (i + 1)));
+    },
+    bin(size, k = 1) {
+      if (!ctx) return; const t = now(), m = 1 - size * 0.08;
+      this.thud(size, k, false);
+      [380, 1020, 1690].forEach((f, i) => tone(f * m, t, 0.4 - i * 0.1, 'sine', 0.07 * k, wet, 0.002));
+    },
+    chime(n) { if (!ctx) return; const t = now(), base = PENT[(n - 1) % PENT.length]; bell(base, t, 0.22); bell(base * 1.5, t + 0.11, 0.2); },
+    wrong() { if (!ctx) return; const t = now(); tone(392, t, 0.24, 'triangle', 0.16, wet); tone(311.13, t + 0.17, 0.34, 'triangle', 0.16, wet); },
+    full() { if (!ctx) return; const t = now(); tone(440, t, 0.11, 'triangle', 0.13); tone(440, t + 0.17, 0.11, 'triangle', 0.13); },
+    fanfare() {
+      if (!ctx) return; const t = now();
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => bell(f, t + i * 0.13, 0.22));
+      [523.25, 659.25, 783.99].forEach(f => bell(f, t + 0.65, 0.16, wet, 2));
+      paChime(t + 2.2);
+    },
+  };
+})();
+
+(() => {
+  const W = 941, H = 1672;
+  const G = 3200;                 // gravity, stage px/s^2
+  const BELT_Y = 634;             // where wheels sit on the top belt
+  const DROP_LINE = 700;          // a drop below this counts as aimed at a belt
+  const LANE_TOP = 940, BELT_END = 1262, BIN_Y = 1394;
+  // Inner edges of each sorting belt (top at y 912, bottom at y 1262) and the bin centre.
+  const LANES = [
+    { name: 'Tiny',   tl: 60,  tr: 205, bl: 45,  br: 182, bin: 103, x0: 30,  x1: 240 },
+    { name: 'Small',  tl: 280, tr: 425, bl: 268, br: 415, bin: 343, x0: 240, x1: 467 },
+    { name: 'Medium', tl: 505, tr: 655, bl: 512, br: 665, bin: 590, x0: 467, x1: 697 },
+    { name: 'Large',  tl: 735, tr: 885, bl: 748, br: 902, bin: 838, x0: 697, x1: 920 },
+  ];
+  const SIZES = ['tiny', 'small', 'medium', 'large'];
+  const DIMS = { tiny: [110,106], small: [137,138], medium: [165,169], large: [191,252] };
+  const LANE_SCALE = 0.8;
+
+  const PRESETS = {
+    easy:   { speed: 50,  gap: 340, colours: 2, bags: 10, capacity: 3, slide: 200 },
+    medium: { speed: 80,  gap: 260, colours: 4, bags: 16, capacity: 2, slide: 170 },
+    hard:   { speed: 120, gap: 190, colours: 7, bags: 24, capacity: 1, slide: 140 },
+  };
+  const SLIDERS = [
+    ['speed',    'Top belt speed',            20, 200, 5,  v => v + ' px/s'],
+    ['gap',      'Space between bags',        140, 480, 10, v => v + ' px'],
+    ['colours',  'Colours in play',            1, 7, 1,    v => v],
+    ['bags',     'Bags per round',             4, 40, 1,   v => v],
+    ['capacity', 'Bags a sorting belt holds',  1, 3, 1,    v => v],
+    ['slide',    'Sorting belt speed',        60, 400, 10, v => v + ' px/s'],
+  ];
+  let cfg = { ...PRESETS.medium, recirc: true };
+
+  const $ = id => document.getElementById(id);
+  const wrap = $('wrap'), stage = $('stage');
+  let scale = 1, offX = 0, offY = 0;
+  function fit() {
+    const r = wrap.getBoundingClientRect();
+    scale = Math.min(r.width / W, r.height / H);
+    offX = (r.width - W * scale) / 2; offY = (r.height - H * scale) / 2;
+    stage.style.transform = `translate(${offX}px, ${offY}px) scale(${scale})`;
+  }
+  addEventListener('resize', fit); fit();
+  const toStage = e => { const r = wrap.getBoundingClientRect(); return { x: (e.clientX - r.left - offX) / scale, y: (e.clientY - r.top - offY) / scale }; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ---- Board furniture: sorting belts, lamps, barriers, drop highlights ----
+  const CHEVRON = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='112'><path d='M40 44 L60 64 L80 44' stroke='rgba(205,210,220,0.18)' stroke-width='10' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>\")";
+  const lanesUI = LANES.map(l => {
+    const left = Math.min(l.tl, l.bl), right = Math.max(l.tr, l.br), w = right - left;
+    const belt = document.createElement('div'); belt.className = 'lanebelt';
+    Object.assign(belt.style, {
+      left: left + 'px', width: w + 'px',
+      clipPath: `polygon(${l.tl - left}px 0, ${l.tr - left}px 0, ${l.br - left}px 100%, ${l.bl - left}px 100%)`,
+      backgroundImage: [
+        CHEVRON,
+        'repeating-linear-gradient(180deg, rgba(255,255,255,.07) 0 2px, rgba(0,0,0,.35) 2px 5px, transparent 5px 37px)',
+        'linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,0) 60px)',
+        'linear-gradient(90deg, #1d2128, #323844 50%, #1d2128)',
+      ].join(','),
+      backgroundSize: '120px 112px, 100% 37px, 100% 100%, 100% 100%',
+    });
+    const cx = (l.tl + l.tr) / 2;
+    const lamps = document.createElement('div'); lamps.className = 'lamps'; lamps.style.left = cx + 'px';
+    const barrier = document.createElement('div'); barrier.className = 'barrier';
+    barrier.style.left = (l.tl - 14) + 'px'; barrier.style.width = (l.tr - l.tl + 28) + 'px';
+    barrier.innerHTML = '<span>WAIT</span>';
+    const hit = document.createElement('div'); hit.className = 'lanehit';
+    hit.style.left = l.x0 + 'px'; hit.style.width = (l.x1 - l.x0) + 'px';
+    const anchor = $('topbelt');
+    stage.insertBefore(belt, anchor.nextSibling);
+    [hit, lamps, barrier].forEach(el => stage.appendChild(el));
+    return { belt, lamps, barrier, hit, shown: -1 };
+  });
+  function buildLamps() {
+    lanesUI.forEach(u => { u.lamps.innerHTML = '<span class="lamp"></span>'.repeat(cfg.capacity); u.shown = -1; });
+  }
+
+  let bags = [], queue = [], lanes = [], stats, running = false, lastT = 0, distSinceSpawn = 0, startTime = 0, held = null, toastTimer;
+  let topOff = 0, laneOff = 0, rollAngle = 0, tickAcc = 0;
+
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+  }
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const replay = el => { el.classList.remove('flash', 'shake'); void el.offsetWidth; };
+
+  function newRound() {
+    bags.forEach(b => b.el.remove());
+    bags = []; lanes = LANES.map(() => []); held = null;
+    const palette = shuffle([1,2,3,4,5,6,7]).slice(0, cfg.colours);
+    queue = shuffle(Array.from({ length: cfg.bags }, (_, i) => ({ size: i % 4, colour: palette[Math.random() * palette.length | 0] })));
+    stats = { sorted: 0, wrong: 0, missed: 0 };
+    distSinceSpawn = cfg.gap; startTime = performance.now();
+    buildLamps(); updateCount(); $('end').hidden = true; running = true;
+    Sound.start(); Sound.motor(true, cfg.speed);
+  }
+
+  function makeBag(spec) {
+    const [w, h] = DIMS[SIZES[spec.size]];
+    const el = new Image(); el.src = `img/${SIZES[spec.size]}_${spec.colour}.png`;
+    el.className = 'bag'; el.width = w; el.height = h; el.draggable = false; el.alt = SIZES[spec.size] + ' suitcase';
+    stage.appendChild(el);
+    const b = { ...spec, el, w, h, x: -w / 2, y: BELT_Y, vx: 0, vy: 0, s: 1, rot: 0, vrot: 0, sq: 0, vsq: 0, state: 'belt' };
+    el.addEventListener('pointerdown', e => grab(b, e));
+    bags.push(b); return b;
+  }
+  function draw(b) {
+    b.el.style.transform = `translate(${b.x - b.w / 2}px, ${b.y - b.h}px) rotate(${b.rot}deg) scale(${b.s * (1 + b.sq)}, ${b.s * (1 - b.sq)})`;
+  }
+  const kick = (b, amount) => { b.vsq += amount * 40; };
+
+  // ---- Dragging ----
+  function grab(b, e) {
+    if (!running || held || !['belt', 'fly'].includes(b.state)) return;
+    e.preventDefault();
+    const p = toStage(e);
+    held = { b, dx: b.x - p.x, dy: b.y - p.y, id: e.pointerId, tx: b.x, ty: b.y - 30 };
+    b.state = 'drag'; b.el.classList.add('held'); kick(b, -0.12); Sound.pick();
+    try { stage.setPointerCapture(e.pointerId); } catch {}
+  }
+  function laneAt(x, y) { return y < DROP_LINE ? -1 : LANES.findIndex(l => x >= l.x0 && x < l.x1); }
+  stage.addEventListener('pointermove', e => {
+    if (!held || e.pointerId !== held.id) return;
+    const p = toStage(e), b = held.b;
+    held.tx = p.x + held.dx; held.ty = p.y + held.dy - 30;
+    const li = laneAt(held.tx, held.ty - b.h / 2);
+    lanesUI.forEach((u, i) => {
+      const full = lanes[i].length >= cfg.capacity;
+      u.hit.classList.toggle('hover', i === li && !full);
+      u.hit.classList.toggle('nogo', i === li && full);
+    });
+  });
+  const release = e => {
+    if (!held || e.pointerId !== held.id) return;
+    const b = held.b, h = held; held = null;
+    b.x = h.tx; b.y = h.ty;
+    b.el.classList.remove('held');
+    lanesUI.forEach(u => u.hit.classList.remove('hover', 'nogo'));
+    const li = laneAt(b.x, b.y - b.h / 2);
+    if (li < 0) return tossToBelt(b);
+    if (li !== b.size) { stats.wrong++; Sound.wrong(); toast(`That is the ${LANES[li].name} belt. Try another.`); return tossToBelt(b); }
+    if (lanes[li].length >= cfg.capacity) {
+      const u = lanesUI[li]; replay(u.lamps); replay(u.barrier);
+      u.lamps.classList.add('flash'); u.barrier.classList.add('shake'); Sound.full();
+      toast('That belt is full. Wait for it to clear.'); return tossToBelt(b);
+    }
+    // Correct and there is room: hop onto the sorting belt.
+    lanes[li].push(b); b.lane = li; b.el.classList.add('inlane');
+    const k = lanes[li].length - 1;
+    const ty = clamp(b.y, LANE_TOP, Math.min(stopY(li, k), BELT_END - 10));
+    launch(b, laneX(li, ty), ty, 0.32, 'enter');
+  };
+  stage.addEventListener('pointerup', release);
+  stage.addEventListener('pointercancel', release);
+
+  // Ballistic arc from where the bag is to (tx, ty) in t seconds.
+  function launch(b, tx, ty, t, state) {
+    b.state = state; b.t = t; b.tx = tx; b.ty = ty;
+    b.vx = (tx - b.x) / t;
+    b.vy = (ty - b.y - 0.5 * G * t * t) / t;
+    b.vrot = (Math.random() < .5 ? -1 : 1) * 60;
+  }
+  function tossToBelt(b) {
+    const t = clamp(0.3 + Math.abs(b.y - BELT_Y) / 1800, 0.3, 0.7);
+    const tx = clamp(b.x, 80, W - 160) + cfg.speed * t;
+    launch(b, tx, BELT_Y, t, 'fly'); Sound.whoosh();
+  }
+
+  function stopY(li, k) {
+    if (k === 0) return BIN_Y;
+    let y = BELT_END;
+    for (let i = 1; i < k; i++) y -= lanes[li][i].h * LANE_SCALE * 0.85;
+    return y;
+  }
+  const laneX = (li, y) => {
+    const l = LANES[li];
+    if (y > BELT_END) return l.bin;
+    const t = clamp((y - 912) / (BELT_END - 912), 0, 1);
+    return ((l.tl + l.tr) / 2) * (1 - t) + ((l.bl + l.br) / 2) * t;
+  };
+
+  function settleInBin(b) {
+    b.state = 'bin'; stats.sorted++; updateCount();
+    const n = stats.sorted;
+    setTimeout(() => { b.el.classList.add('glow'); Sound.chime(n); }, 250);
+    setTimeout(() => {
+      b.el.classList.add('fade');
+      setTimeout(() => {
+        b.state = 'gone'; b.el.remove();
+        lanes[b.lane] = lanes[b.lane].filter(x => x !== b);
+        bags = bags.filter(x => x !== b);
+      }, 450);
+    }, 2250);
+  }
+  function updateCount() { $('count').textContent = `Sorted ${stats.sorted} of ${cfg.bags}`; }
+
+  function springs(b, dt, rotTarget = 0) {
+    b.vsq += (-520 * b.sq - 16 * b.vsq) * dt; b.sq += b.vsq * dt;
+    b.sq = clamp(b.sq, -0.25, 0.3);
+    b.vrot += (180 * (rotTarget - b.rot) - 14 * b.vrot) * dt; b.rot += b.vrot * dt;
+  }
+
+  function updateLaneUI() {
+    lanesUI.forEach((u, i) => {
+      const n = lanes[i].length;
+      if (n === u.shown) return;
+      u.shown = n;
+      [...u.lamps.children].forEach((lamp, j) => lamp.classList.toggle('on', j < n));
+      const full = n >= cfg.capacity;
+      u.lamps.classList.toggle('full', full);
+      u.barrier.classList.toggle('down', full);
+      u.belt.classList.toggle('full', full);
+    });
+  }
+
+  function step(t) {
+    const dt = Math.min(0.033, (t - (lastT || t)) / 1000); lastT = t;
+    if (running) {
+      const move = cfg.speed * dt;
+      // belts and rollers
+      tickAcc += move; if (tickAcc >= 68) { tickAcc -= 68; Sound.tick(); }
+      topOff = (topOff + move) % 34; laneOff = (laneOff + cfg.slide * dt) % (112 * 37);
+      $('topbelt').style.backgroundPosition = `0 0, ${topOff}px 0, 0 0`;
+      lanesUI.forEach(u => { u.belt.style.backgroundPosition = `center ${laneOff % 112}px, 0 ${laneOff % 37}px, 0 0, 0 0`; });
+      rollAngle = (rollAngle + move / 26 * 57.3) % 360;
+      $('rollL').style.transform = $('rollR').style.transform = `rotate(${rollAngle}deg)`;
+
+      distSinceSpawn += move;
+      if (queue.length && distSinceSpawn >= cfg.gap) { makeBag(queue.shift()); distSinceSpawn = 0; }
+
+      for (const b of bags) {
+        switch (b.state) {
+          case 'belt': {
+            b.x += move; springs(b, dt);
+            if (b.x - b.w / 2 > W) {
+              stats.missed++; b.el.remove(); bags = bags.filter(x => x !== b);
+              if (cfg.recirc) queue.unshift({ size: b.size, colour: b.colour });
+              continue;
+            }
+            break;
+          }
+          case 'drag': {
+            const h = held && held.b === b ? held : null;
+            const tx = h ? h.tx : b.x, ty = h ? h.ty : b.y;
+            const nx = b.x + (tx - b.x) * Math.min(1, dt * 22);
+            const vx = (nx - b.x) / Math.max(dt, 1e-3);
+            b.x = nx; b.y += (ty - b.y) * Math.min(1, dt * 22);
+            b.s += (1.1 - b.s) * Math.min(1, dt * 12);
+            springs(b, dt, clamp(vx * 0.02, -16, 16));
+            break;
+          }
+          case 'fly': case 'enter': {
+            b.vy += G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt;
+            const targetS = b.state === 'enter' ? LANE_SCALE : 1;
+            b.s += (targetS - b.s) * Math.min(1, dt * 10);
+            b.rot += b.vrot * dt; b.vrot *= 0.9;
+            if (b.t <= 0) {
+              b.x = b.tx; b.y = b.ty; kick(b, clamp(b.vy / 9000, 0.06, 0.22));
+              Sound.thud(b.size, b.state === 'enter' ? 0.55 : clamp(b.vy / 2200, 0.2, 1));
+              if (b.state === 'fly') {
+                if (b.vy > 900) { b.vy = -b.vy * 0.28; b.t = 2 * -b.vy / G; b.tx = b.x + cfg.speed * b.t; b.ty = BELT_Y; b.vx = cfg.speed; }
+                else { b.state = 'belt'; b.vy = 0; }
+              } else { b.state = 'lane'; b.vy = 0; }
+            }
+            if (b.state !== 'fly' && b.state !== 'enter') springs(b, dt);
+            break;
+          }
+          case 'lane': {
+            const k = lanes[b.lane].indexOf(b);
+            const target = stopY(b.lane, k);
+            const end = Math.min(target, BELT_END);
+            if (b.y < end) {
+              b.y = Math.min(end, b.y + cfg.slide * dt);
+              if (b.y >= end && k > 0) { kick(b, 0.1); Sound.thud(b.size, 0.2, false); } // bumps into the bag ahead
+            }
+            b.x += (laneX(b.lane, b.y) - b.x) * Math.min(1, dt * 12);
+            b.s += (LANE_SCALE - b.s) * Math.min(1, dt * 10);
+            springs(b, dt);
+            if (k === 0 && b.y >= BELT_END - 0.5) { b.state = 'tip'; b.vy = cfg.slide; b.vrot = 90; }
+            break;
+          }
+          case 'tip': {
+            // drops off the end of the belt into the bin
+            b.vy += G * dt; b.y += b.vy * dt;
+            b.x += (LANES[b.lane].bin - b.x) * Math.min(1, dt * 10);
+            b.rot += b.vrot * dt; b.vrot *= 0.92;
+            if (b.y >= BIN_Y) {
+              b.y = BIN_Y; kick(b, clamp(b.vy / 7000, 0.08, 0.25)); Sound.bin(b.size, clamp(b.vy / 2600, 0.25, 1));
+              if (b.vy > 700) { b.vy = -b.vy * 0.25; } else { b.vy = 0; settleInBin(b); }
+            }
+            if (b.state === 'bin') springs(b, dt);
+            break;
+          }
+          case 'bin': springs(b, dt); break;
+        }
+        draw(b);
+      }
+      updateLaneUI();
+      if (!queue.length && !bags.length && !held) finish();
+    }
+    requestAnimationFrame(step);
+  }
+
+  function finish() {
+    running = false; Sound.motor(false, 0); setTimeout(() => Sound.fanfare(), 500);
+    const s = Math.round((performance.now() - startTime) / 1000);
+    $('sSorted').textContent = stats.sorted;
+    $('sWrong').textContent = stats.wrong;
+    $('sMissed').textContent = stats.missed;
+    $('sTime').textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
+    $('lMissed').textContent = cfg.recirc ? 'Bags that went round again' : 'Bags missed';
+    $('endTitle').textContent = stats.sorted === cfg.bags ? 'All sorted!' : 'Round over';
+    setTimeout(() => { $('end').hidden = false; }, 600);
+  }
+
+  $('startBtn').addEventListener('click', () => { $('start').hidden = true; newRound(); });
+  $('againBtn').addEventListener('click', newRound);
+
+  // ---- Tuning drawer ----
+  let draft;
+  const sliderBox = $('sliders');
+  SLIDERS.forEach(([key, label, min, max, st, fmt]) => {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = `<label for="r-${key}"><span>${label}</span><output id="o-${key}"></output></label><input type="range" id="r-${key}" min="${min}" max="${max}" step="${st}">`;
+    sliderBox.appendChild(row);
+    const input = row.querySelector('input');
+    input.addEventListener('input', () => { draft[key] = +input.value; $('o-' + key).textContent = fmt(draft[key]); markPreset(); });
+  });
+  function syncDrawer() {
+    SLIDERS.forEach(([key, , , , , fmt]) => { $('r-' + key).value = draft[key]; $('o-' + key).textContent = fmt(draft[key]); });
+    $('recirc').checked = draft.recirc; markPreset();
+  }
+  function markPreset() {
+    document.querySelectorAll('#presets button').forEach(btn => {
+      const p = PRESETS[btn.dataset.p];
+      btn.setAttribute('aria-pressed', Object.keys(p).every(k => p[k] === draft[k]));
+    });
+  }
+  $('presets').addEventListener('click', e => { const p = e.target.dataset.p; if (p) { Object.assign(draft, PRESETS[p]); syncDrawer(); } });
+  $('recirc').addEventListener('change', e => { draft.recirc = e.target.checked; });
+  let wasRunning = false;
+  $('tuneBtn').addEventListener('click', () => { draft = { ...cfg }; syncDrawer(); syncVolumes(); wasRunning = running; running = false; Sound.motor(false, 0); $('tune').hidden = false; });
+  const closeTune = () => { $('tune').hidden = true; running = wasRunning; lastT = 0; if (running) Sound.motor(true, cfg.speed); };
+  $('closeBtn').addEventListener('click', closeTune);
+  $('tune').addEventListener('click', e => { if (e.target.id === 'tune') closeTune(); });
+  $('applyBtn').addEventListener('click', () => {
+    cfg = { ...draft }; $('tune').hidden = true;
+    $('start').hidden = true; newRound();
+  });
+
+  // ---- Sound controls ----
+  function syncVolumes() {
+    const v = Sound.volume;
+    ['amb', 'mus', 'fx'].forEach(k => { $('v-' + k).value = Math.round(v[k] * 100); $('ov-' + k).textContent = Math.round(v[k] * 100) + '%'; });
+  }
+  ['amb', 'mus', 'fx'].forEach(k => $('v-' + k).addEventListener('input', e => {
+    Sound.setVolume(k, e.target.value / 100); $('ov-' + k).textContent = e.target.value + '%';
+  }));
+  $('muteBtn').addEventListener('click', () => {
+    Sound.start();
+    const m = Sound.toggleMute();
+    $('muteBtn').setAttribute('aria-pressed', m); $('muteBtn').setAttribute('aria-label', m ? 'Sound off' : 'Sound on');
+    $('waves').toggleAttribute('hidden', m); $('cross').toggleAttribute('hidden', !m);
+  });
+  document.addEventListener('visibilitychange', () => Sound.pause(document.hidden));
+
+  stats = { sorted: 0, wrong: 0, missed: 0 }; buildLamps(); updateCount();
+  requestAnimationFrame(step);
+})();
+</script>

@@ -5,6 +5,7 @@ import { useSessionContext } from '../session/SessionManager';
 import { track } from '../lib/analytics';
 import { adjustDifficulty, scoreLevelLabel, scoreToLevel } from '../lib/dynamicDifficulty';
 import { recordLastLevel } from '../lib/lastLevel';
+import { rotateGateShown, subscribeRotateGate } from '../lib/rotateGate';
 import { getGame } from '../lib/gameCatalog';
 import { UI_CLOSE_X } from '../lib/uiKit';
 import { useAppStore } from '../store';
@@ -129,7 +130,7 @@ function useBoardAnchor(enabled: boolean, gameId: string): [(el: HTMLDivElement 
  * hands the game `chrome` instead, so there is still one way out and one level label, and
  * tells it when to freeze (`chrome.paused`).
  */
-const OWN_CHROME_GAMES = new Set(['train-yard']);
+const OWN_CHROME_GAMES = new Set(['train-yard', 'baggage-sort']);
 
 function subscribeVisibility(onChange: () => void) {
   document.addEventListener('visibilitychange', onChange);
@@ -161,6 +162,7 @@ export default function GameShell({
 
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const hidden = useSyncExternalStore(subscribeVisibility, tabHidden, () => false);
+  const rotated = useSyncExternalStore(subscribeRotateGate, rotateGateShown, () => false);
   const completedRef = useRef(false);
 
   /*
@@ -410,12 +412,13 @@ export default function GameShell({
               onLevelComplete: handleLevelComplete,
               levelConfig,
               /*
-               * `paused`: the exit dialog is open or the tab is hidden. An own-chrome game
+               * `paused`: the exit dialog is open, the tab is hidden or the rotate gate covers
+               * the board. An own-chrome game
                * freezes its round on it, so study time does not run out and no train moves
                * behind the dialog, and the round resumes where it was on cancel.
                */
               ...(ownChrome
-                ? { chrome: { requestExit: handleExit, levelLabel, paused: showExitConfirm || hidden } }
+                ? { chrome: { requestExit: handleExit, levelLabel, paused: showExitConfirm || hidden || rotated } }
                 : {}),
             });
           }

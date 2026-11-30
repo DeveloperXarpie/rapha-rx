@@ -63,6 +63,34 @@ function sequenceScore(rounds: Round[]): number | undefined {
   return possible > 0 ? Math.round(100 * (1 - wrong / possible)) : undefined;
 }
 
+/** Baggage Sort self-control: lane drops on the right lane, a full right lane counted as right. */
+function selfControlScore(rounds: Round[]): number | undefined {
+  const drops = rounds.flatMap((r) =>
+    (Array.isArray(r.metrics.drops) ? (r.metrics.drops as Array<{ correct?: unknown }>) : []));
+  return drops.length > 0 ? pct(drops.filter((d) => d.correct === true).length, drops.length) : undefined;
+}
+
+/**
+ * Baggage Sort sustained attention: last-third accuracy over first-third accuracy, capped
+ * at 100, pooled over the rounds that reached the end. A round lost on lives has no
+ * finished last third to compare (C21).
+ */
+function sustainedScore(rounds: Round[]): number | undefined {
+  type Third = { hits?: unknown; bags?: unknown };
+  const n = (x: unknown) => (typeof x === 'number' ? x : 0);
+  let [firstHits, firstBags, lastHits, lastBags] = [0, 0, 0, 0];
+  for (const { metrics: m } of rounds) {
+    const t = m.thirds as { first?: Third; last?: Third } | undefined;
+    if (m.endedOnLives !== false || !t?.first || !t.last) continue;
+    firstHits += n(t.first.hits);
+    firstBags += n(t.first.bags);
+    lastHits += n(t.last.hits);
+    lastBags += n(t.last.bags);
+  }
+  if (firstHits === 0 || lastBags === 0) return undefined;
+  return pct(lastHits / lastBags, firstHits / firstBags);
+}
+
 function mean(xs: number[]): number | undefined {
   return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : undefined;
 }
@@ -93,6 +121,11 @@ export function skillScores(gameId: string, rounds: Round[]): Partial<Record<Ski
       return prune({
         selectiveAttention: pooled(rounds, 'differencesFound', 'totalDifferences'),
         responseTime: responseScore(rounds),
+      });
+    case 'baggage-sort':
+      return prune({
+        sustainedAttention: sustainedScore(rounds),
+        selfControl: selfControlScore(rounds),
       });
     case 'serve-guests':
       return prune({

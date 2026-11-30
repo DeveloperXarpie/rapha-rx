@@ -88,7 +88,7 @@ The draft uses player-facing names; the code uses ids.
 | Shopping List | `market-memory` | Memory |
 | Station Master | `train-yard` | Memory |
 | Spot Focus | `spot-focus` | Attention |
-| Baggage Sort | _TBD_ (new game) | Attention |
+| Baggage Sort | `baggage-sort` | Attention |
 | Tiffin Time | `serve-guests` | Planning |
 | Free Me | `clear-the-way` | Planning |
 
@@ -173,14 +173,14 @@ Only the game column changes: Garden Keeper's two skills pass to Baggage Sort (D
 | Station Master | Memory | Association | Remembers which colour of train goes to which station | % of trains sent to the right station on the first tap (D26) |
 | Spot Focus | Attention | Selective attention | Finds the target items among look-alikes | % of targets found; wrong taps counted separately |
 | Spot Focus | Attention | Response speed | Taps the target as soon as it is spotted | median seconds from item appearing to correct tap |
-| Baggage Sort | Attention | Sustained attention | Keeps watch over the garden for the whole round | accuracy in the last third of the round compared with the first third |
+| Baggage Sort | Attention | Sustained attention | Keeps sorting carefully for the whole round | accuracy in the last third of the round compared with the first third |
 | Baggage Sort | Attention | Self-control | Checks each suitcase before placing it, rather than dropping it on the first belt that looks right | % of drops onto the right belt (D27; wording of the measure proposed by Claude) |
 | Tiffin Time | Planning | Sequencing | Prepares each tiffin with the steps in the right order | % of orders made in the correct step order |
 | Tiffin Time | Planning | Decision-making | Chooses which order to make first when several are waiting | % of times the most urgent order was handled first |
 | Free Me | Planning | Planning | Plans moves to free the fish | fewest possible moves / moves used x 100 |
 | Free Me | Planning | Problem-solving | Solves the puzzle without help | % of puzzles solved without a hint or restart |
 
-The Baggage Sort Sustained attention row keeps the draft's Garden Keeper wording until Baggage Sort is designed; "the garden" then becomes Baggage Sort's own scene. Its Self-control row was changed by D27.
+The Baggage Sort Sustained attention row now names its own scene (was Garden Keeper's "the garden") [Claude 2026-11-30]. Its Self-control row was changed by D27.
 
 How each measure maps onto a 0-100 score and onto the bands in 7.2 is deferred (C3 in section 13).
 
@@ -253,7 +253,7 @@ To confirm with the game team. **[Draft]**
 - [ ] Shopping List can ask about today's list again: the second-trip round (7.1a).
 - [x] ~~Station Master records both the arrival order and the platform for each train: staggered arrival (7.1a).~~ Superseded by D26 (2026-11-24).
 - [x] Station Master logs a per-train `{ colour, station, attempts }` and the wrong-tap total each round (D26; `roundMetrics` in `src/games/memory/TrainYard/round.ts`).
-- [ ] Baggage Sort has a fixed-length round and a lives system for wrong-belt drops, and logs every drop with its time (D27). (Was "don't tap" items: superseded.)
+- [x] (built in v1.44.0) Baggage Sort has a fixed-length round and a lives system for wrong-belt drops, and logs every drop with its time (D27). (Was "don't tap" items: superseded.)
 - [ ] Tiffin Time has orders with different urgency, so there is a right one to do first: guest types (D18).
 - [ ] Tiffin Time multi-dish orders show their dishes numbered, and the serving order is logged (7.1a).
 - [ ] Spot Focus logs the time of each find and of the "I can't find it" button (D22).
@@ -354,7 +354,7 @@ Update 2026-11-24: the Station Master art arrived and the game was rebuilt in v1
 | Shopping List | `market-memory` | Clear on the Recall measure, misses allowed. Hints limited heavily; a hinted round scores half. 6 items until new cart art. Simple, translated item names before the top levels. **[Owner]** |
 | Station Master | `train-yard` | Rebuilt in v1.43.0 (D26): 3 to 8 stations, 24-level ladder (stations, study time per station, grey hold; `similarColours` off on every level), no hearts. Clear at 0.75 first-tap share, fail under 0.5, shared ladder movement. Anchors are Claude's provisional values until the owner fills the sheet. **[Owner 2026-11-24]** |
 | Spot Focus | `spot-focus` | Board up to 6 x 3. Differences from 1 to 40% of cards. "I can't find it" button after a delay (D22). More twin pairs. **[Owner]** |
-| Baggage Sort | _TBD_ | New game; design _TBD_ (D15). |
+| Baggage Sort | 28 | Built in v1.44.0 from `docs/superpowers/specs/2026-11-27-baggage-sort-design.md`; provisional ladder, every level changes one knob [Claude]. Owner still to confirm D27. |
 | Tiffin Time | `serve-guests` | Guest types (D18); numbered dishes for Sequencing (7.1a). Up to 18 guests per round. No on-screen points (D23). Clear rule and tightest patience: Claude's proposal in the rules doc, to balance later. **[Owner]** |
 | Free Me | `clear-the-way` | Random pick from the level pool. Restart counts as not cleared. No move ceiling. Hint unlock varies by level. 6 x 6 cap for now. More puzzles and visual variety. Worked on last. **[Owner]** |
 

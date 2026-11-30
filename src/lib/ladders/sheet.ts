@@ -10,7 +10,7 @@
  */
 
 import type {
-  MarketMemoryDynamicParams, ServeGuestsDynamicParams, SpotFocusDynamicParams, StationMasterParams,
+  BaggageSortParams, MarketMemoryDynamicParams, ServeGuestsDynamicParams, SpotFocusDynamicParams, StationMasterParams,
 } from '../dynamicDifficulty';
 import { fillLadder, type Anchor, type AnchorSource, type FieldSpec } from './fill';
 
@@ -71,6 +71,11 @@ export class Reader {
   int(header: string): number {
     const n = this.num(header);
     return Number.isInteger(n) ? n : this.fail(header, 'a whole number');
+  }
+
+  oneOf<T extends number>(header: string, options: readonly T[]): T {
+    const n = this.int(header);
+    return (options as readonly number[]).includes(n) ? (n as T) : this.fail(header, options.join(', '));
   }
 
   onOff(header: string): boolean {
@@ -255,7 +260,42 @@ export const STATION_MASTER_SHEET: GameSheet<StationMasterParams> = {
   }),
 };
 
-export const GAME_SHEETS = [MARKET_MEMORY_SHEET, SPOT_FOCUS_SHEET, SERVE_GUESTS_SHEET, STATION_MASTER_SHEET] as const;
+export const BAGGAGE_SORT_SHEET: GameSheet<BaggageSortParams> = {
+  gameId: 'baggage-sort',
+  tab: 'Baggage Sort',
+  title: 'Baggage Sort (baggage-sort)',
+  rules: 'design spec section 7',
+  later: 'Always 3 lives, so Self-control means the same at every level.',
+  columns: [
+    { header: 'sizes', unit: 'sizes', min: 2, max: 4, step: 1, direction: 'up', note: '2 = Tiny, Large; 3 adds Medium; 4 adds Small.' },
+    { header: 'colours', unit: 'colours', min: 1, max: 7, step: 1, direction: 'up' },
+    { header: 'beltSpeed', unit: 'px/s', min: 50, max: 120, step: 10, direction: 'up', note: 'beltSpeed x interval must leave 211 px between bags.' },
+    { header: 'spawnIntervalMs', unit: 'ms', min: 2000, max: 6000, step: 1000, direction: 'down' },
+    { header: 'bagCount', unit: 'bags', min: 12, max: 24, step: 3, direction: 'up', note: 'A multiple of 3, so the round splits into thirds.' },
+    { header: 'laneCapacity', unit: 'bags', min: 1, max: 3, step: 1, direction: 'down' },
+    { header: 'slideSpeed', unit: 'px/s', min: 140, max: 200, step: 20, direction: 'down', note: 'Slower keeps lanes busy longer.' },
+    { header: 'roundMs', unit: 'ms', direction: 'none', derived: true, formula: { from: ['bagCount', 'spawnIntervalMs'], op: '*' }, note: 'bagCount x spawnIntervalMs.' },
+  ],
+  spec: {
+    sizes: { kind: 'step', step: 1 },
+    colours: { kind: 'step', step: 1 },
+    beltSpeed: { kind: 'step', step: 10 },
+    spawnIntervalMs: { kind: 'step', step: 1000 },
+    bagCount: { kind: 'step', step: 3 },
+    laneCapacity: { kind: 'step', step: 1 },
+    slideSpeed: { kind: 'step', step: 20 },
+  },
+  toCells: (v) => ({ ...v, roundMs: v.bagCount * v.spawnIntervalMs }),
+  fromCells: (r) => ({
+    sizes: r.oneOf('sizes', [2, 3, 4] as const), colours: r.int('colours'), beltSpeed: r.int('beltSpeed'),
+    spawnIntervalMs: r.int('spawnIntervalMs'), bagCount: r.int('bagCount'),
+    laneCapacity: r.int('laneCapacity'), slideSpeed: r.int('slideSpeed'),
+  }),
+};
+
+export const GAME_SHEETS = [
+  MARKET_MEMORY_SHEET, SPOT_FOCUS_SHEET, SERVE_GUESTS_SHEET, STATION_MASTER_SHEET, BAGGAGE_SORT_SHEET,
+] as const;
 
 // ─── Conversions ──────────────────────────────────────────────────────────────
 
@@ -371,6 +411,7 @@ const EXPORT_NAME: Record<string, { name: string; type: string }> = {
   'spot-focus': { name: 'SPOT_FOCUS', type: 'SpotFocusDynamicParams' },
   'serve-guests': { name: 'SERVE_GUESTS', type: 'ServeGuestsDynamicParams' },
   'train-yard': { name: 'STATION_MASTER', type: 'StationMasterParams' },
+  'baggage-sort': { name: 'BAGGAGE_SORT', type: 'BaggageSortParams' },
 };
 
 /** A value as TypeScript: object keys bare, strings single-quoted, as the codebase writes them. */
@@ -407,7 +448,7 @@ export function renderGenerated(ladders: Record<string, SheetLadder<object>>): s
     ' * Do not edit by hand: change the sheet and import it (DIFFICULTY_RULES.md section 1.1).',
     ' */',
     '',
-    "import type { MarketMemoryDynamicParams, ServeGuestsDynamicParams, SpotFocusDynamicParams, StationMasterParams } from '../dynamicDifficulty';",
+    "import type { BaggageSortParams, MarketMemoryDynamicParams, ServeGuestsDynamicParams, SpotFocusDynamicParams, StationMasterParams } from '../dynamicDifficulty';",
     "import type { SheetLadder } from './sheet';",
     '',
     blocks.join('\n\n'),

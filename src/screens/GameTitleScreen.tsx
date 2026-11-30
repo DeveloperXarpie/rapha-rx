@@ -23,6 +23,7 @@ const ART_ASPECT: Record<string, number> = {
   'market-memory': WIDE_ASPECT,
   'train-yard':    WIDE_ASPECT,
   'spot-focus':    WIDE_ASPECT,
+  'baggage-sort':  941 / 1672,
 };
 
 interface Rect {
@@ -70,6 +71,9 @@ const PLAY_RECT: Record<string, Rect> = {
   'market-memory': { top: 70.4, height: 12.2, left: 29, width: 42 },
   'spot-focus':    { top: 70.4, height: 12.2, left: 29, width: 42 },
   'train-yard':    { top: 84.2, height: 12.2, left: 29, width: 42 },
+  // No painted pill. Over the porter's legs, below his belt (71%) and above the
+  // foreground plants (85%): clear of his face, the bags and the signs.
+  'baggage-sort':  { top: 72.5, height: 11.5, left: 24, width: 52 },
   // Over the painted pill on the one remaining splash that has one.
   'serve-guests':  { top: 63.6, height: 13.4, left: 21.5, width: 58, paintedPill: true },
   // Free Me paints no pill, and its info panel hangs lower than the other five

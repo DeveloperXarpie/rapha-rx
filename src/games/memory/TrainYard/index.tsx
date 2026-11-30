@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LevelResult } from '../../../components/GameShell';
-import type { GameVisit, LevelConfig } from '../../types';
+import type { BoardChrome, GameVisit, LevelConfig } from '../../types';
 import type { StationMasterParams } from '../../../lib/dynamicDifficulty';
 import { ladderParams } from '../../../lib/ladders';
 import { stationMasterOutcome } from '../../../lib/roundOutcome';
@@ -61,14 +61,6 @@ interface EngineState {
 }
 
 type Outcome = 'correct' | 'wrong';
-
-/** What GameShell hands a game that draws its own header (OWN_CHROME_GAMES). */
-export interface BoardChrome {
-  requestExit: () => void;
-  levelLabel: string;
-  /** The exit dialog is open or the tab is hidden: the round freezes where it is. */
-  paused: boolean;
-}
 
 interface StationMasterProps {
   levelConfig: LevelConfig;

@@ -3,7 +3,7 @@
  * Do not edit by hand: change the sheet and import it (DIFFICULTY_RULES.md section 1.1).
  */
 
-import type { MarketMemoryDynamicParams, ServeGuestsDynamicParams, SpotFocusDynamicParams, StationMasterParams } from '../dynamicDifficulty';
+import type { BaggageSortParams, MarketMemoryDynamicParams, ServeGuestsDynamicParams, SpotFocusDynamicParams, StationMasterParams } from '../dynamicDifficulty';
 import type { SheetLadder } from './sheet';
 
 export const MARKET_MEMORY: SheetLadder<MarketMemoryDynamicParams> = {
@@ -85,5 +85,39 @@ export const STATION_MASTER: SheetLadder<StationMasterParams> = {
     { level: 22, source: 'claude', note: 'Study time per station -125 ms.', values: { stationCount: 7, signMsPerStation: 1000, retentionHoldMs: 4000, similarColours: false } },
     { level: 23, source: 'claude', note: 'Station count +1.', values: { stationCount: 8, signMsPerStation: 1000, retentionHoldMs: 4000, similarColours: false } },
     { level: 24, source: 'claude', note: 'Sign floor 875, not the spec\'s 1000, so every level changes one knob.', values: { stationCount: 8, signMsPerStation: 875, retentionHoldMs: 4000, similarColours: false } },
+  ],
+};
+
+export const BAGGAGE_SORT: SheetLadder<BaggageSortParams> = {
+  length: 28,
+  anchors: [
+    { level: 1, source: 'claude', note: 'Start of the ladder.', values: { sizes: 2, colours: 2, beltSpeed: 50, spawnIntervalMs: 6000, bagCount: 12, laneCapacity: 3, slideSpeed: 200 } },
+    { level: 2, source: 'claude', note: 'Bags +3.', values: { sizes: 2, colours: 2, beltSpeed: 50, spawnIntervalMs: 6000, bagCount: 15, laneCapacity: 3, slideSpeed: 200 } },
+    { level: 3, source: 'claude', note: 'Colours +1.', values: { sizes: 2, colours: 3, beltSpeed: 50, spawnIntervalMs: 6000, bagCount: 15, laneCapacity: 3, slideSpeed: 200 } },
+    { level: 4, source: 'claude', note: 'Belt speed +10 px/s.', values: { sizes: 2, colours: 3, beltSpeed: 60, spawnIntervalMs: 6000, bagCount: 15, laneCapacity: 3, slideSpeed: 200 } },
+    { level: 5, source: 'claude', note: 'Sizes +1.', values: { sizes: 3, colours: 3, beltSpeed: 60, spawnIntervalMs: 6000, bagCount: 15, laneCapacity: 3, slideSpeed: 200 } },
+    { level: 6, source: 'claude', note: 'Bag interval -1000 ms.', values: { sizes: 3, colours: 3, beltSpeed: 60, spawnIntervalMs: 5000, bagCount: 15, laneCapacity: 3, slideSpeed: 200 } },
+    { level: 7, source: 'claude', note: 'Colours +1.', values: { sizes: 3, colours: 4, beltSpeed: 60, spawnIntervalMs: 5000, bagCount: 15, laneCapacity: 3, slideSpeed: 200 } },
+    { level: 8, source: 'claude', note: 'Belt speed +10 px/s.', values: { sizes: 3, colours: 4, beltSpeed: 70, spawnIntervalMs: 5000, bagCount: 15, laneCapacity: 3, slideSpeed: 200 } },
+    { level: 9, source: 'claude', note: 'Bags +3.', values: { sizes: 3, colours: 4, beltSpeed: 70, spawnIntervalMs: 5000, bagCount: 18, laneCapacity: 3, slideSpeed: 200 } },
+    { level: 10, source: 'claude', note: 'Slide speed -20 px/s.', values: { sizes: 3, colours: 4, beltSpeed: 70, spawnIntervalMs: 5000, bagCount: 18, laneCapacity: 3, slideSpeed: 180 } },
+    { level: 11, source: 'claude', note: 'Sizes +1.', values: { sizes: 4, colours: 4, beltSpeed: 70, spawnIntervalMs: 5000, bagCount: 18, laneCapacity: 3, slideSpeed: 180 } },
+    { level: 12, source: 'claude', note: 'Colours +1.', values: { sizes: 4, colours: 5, beltSpeed: 70, spawnIntervalMs: 5000, bagCount: 18, laneCapacity: 3, slideSpeed: 180 } },
+    { level: 13, source: 'claude', note: 'Belt speed +10 px/s.', values: { sizes: 4, colours: 5, beltSpeed: 80, spawnIntervalMs: 5000, bagCount: 18, laneCapacity: 3, slideSpeed: 180 } },
+    { level: 14, source: 'claude', note: 'Bag interval -1000 ms.', values: { sizes: 4, colours: 5, beltSpeed: 80, spawnIntervalMs: 4000, bagCount: 18, laneCapacity: 3, slideSpeed: 180 } },
+    { level: 15, source: 'claude', note: 'Lane capacity -1.', values: { sizes: 4, colours: 5, beltSpeed: 80, spawnIntervalMs: 4000, bagCount: 18, laneCapacity: 2, slideSpeed: 180 } },
+    { level: 16, source: 'claude', note: 'Bags +3.', values: { sizes: 4, colours: 5, beltSpeed: 80, spawnIntervalMs: 4000, bagCount: 21, laneCapacity: 2, slideSpeed: 180 } },
+    { level: 17, source: 'claude', note: 'Colours +1.', values: { sizes: 4, colours: 6, beltSpeed: 80, spawnIntervalMs: 4000, bagCount: 21, laneCapacity: 2, slideSpeed: 180 } },
+    { level: 18, source: 'claude', note: 'Belt speed +10 px/s.', values: { sizes: 4, colours: 6, beltSpeed: 90, spawnIntervalMs: 4000, bagCount: 21, laneCapacity: 2, slideSpeed: 180 } },
+    { level: 19, source: 'claude', note: 'Slide speed -20 px/s.', values: { sizes: 4, colours: 6, beltSpeed: 90, spawnIntervalMs: 4000, bagCount: 21, laneCapacity: 2, slideSpeed: 160 } },
+    { level: 20, source: 'claude', note: 'Bag interval -1000 ms.', values: { sizes: 4, colours: 6, beltSpeed: 90, spawnIntervalMs: 3000, bagCount: 21, laneCapacity: 2, slideSpeed: 160 } },
+    { level: 21, source: 'claude', note: 'Belt speed +10 px/s.', values: { sizes: 4, colours: 6, beltSpeed: 100, spawnIntervalMs: 3000, bagCount: 21, laneCapacity: 2, slideSpeed: 160 } },
+    { level: 22, source: 'claude', note: 'Colours +1.', values: { sizes: 4, colours: 7, beltSpeed: 100, spawnIntervalMs: 3000, bagCount: 21, laneCapacity: 2, slideSpeed: 160 } },
+    { level: 23, source: 'claude', note: 'Bags +3.', values: { sizes: 4, colours: 7, beltSpeed: 100, spawnIntervalMs: 3000, bagCount: 24, laneCapacity: 2, slideSpeed: 160 } },
+    { level: 24, source: 'claude', note: 'Belt speed +10 px/s.', values: { sizes: 4, colours: 7, beltSpeed: 110, spawnIntervalMs: 3000, bagCount: 24, laneCapacity: 2, slideSpeed: 160 } },
+    { level: 25, source: 'claude', note: 'Lane capacity -1.', values: { sizes: 4, colours: 7, beltSpeed: 110, spawnIntervalMs: 3000, bagCount: 24, laneCapacity: 1, slideSpeed: 160 } },
+    { level: 26, source: 'claude', note: 'Slide speed -20 px/s.', values: { sizes: 4, colours: 7, beltSpeed: 110, spawnIntervalMs: 3000, bagCount: 24, laneCapacity: 1, slideSpeed: 140 } },
+    { level: 27, source: 'claude', note: 'Bag interval -1000 ms.', values: { sizes: 4, colours: 7, beltSpeed: 110, spawnIntervalMs: 2000, bagCount: 24, laneCapacity: 1, slideSpeed: 140 } },
+    { level: 28, source: 'claude', note: 'Belt speed +10 px/s.', values: { sizes: 4, colours: 7, beltSpeed: 120, spawnIntervalMs: 2000, bagCount: 24, laneCapacity: 1, slideSpeed: 140 } },
   ],
 };

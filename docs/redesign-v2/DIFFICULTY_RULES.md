@@ -28,7 +28,7 @@ Every limit is marked **hard** or **soft**:
 
 No value in this doc has been play-tested with residents.
 
-**Games in scope** [Owner 2026-11-18]: Shopping List, Station Master, Spot Focus, Tiffin Time, Free Me, plus **Baggage Sort**, a new Attention game still to be designed.
+**Games in scope** [Owner 2026-11-18]: Shopping List, Station Master, Spot Focus, Tiffin Time, Free Me, plus **Baggage Sort**, a new Attention game (built in v1.44.0, section 3.4a).
 Garden Keeper leaves the core six (section 3.4).
 
 ## 1. How the ladder works
@@ -331,6 +331,26 @@ The previous sample used 4 x 4 at levels 18 and 24, which broke the "no subtle a
 3. Response speed start point: when the board is first painted (not the mount effect, see section 4).
 
 ---
+
+### 3.4a Baggage Sort (`baggage-sort`): built in v1.44.0
+
+Design: `docs/superpowers/specs/2026-11-27-baggage-sort-design.md`.
+Lives instead of "don't tap" items [User 2026-11-27, FINAL_SPEC D27; the owner has still to confirm].
+**Outcome** [Claude]: fail when the 3 lives run out; clear when the round finishes with 80% of bags right first time; hold otherwise.
+Lives are fixed at 3 on every level, so Self-control means the same throughout [Claude].
+
+| Parameter | Unit | Min | Max | Step, harder way | Reason |
+|---|---|---|---|---|---|
+| `sizes` | sizes in play | 2 | 4 | +1 | 2 = Tiny and Large, 3 adds Medium, 4 adds Small [Claude]. |
+| `colours` | colours per size | 1 | 7 | +1 | Colour is never the answer, so more of it distracts [Flow]. |
+| `beltSpeed` | board px/s | 50 | 120 | +10 | Prototype range. |
+| `spawnIntervalMs` | ms | 2000 | 6000 | -1000 | **Hard**: `beltSpeed x interval` leaves 211 px, one Large bag and air. |
+| `bagCount` | bags | 12 | 24 | +3 | **Hard**: a multiple of 3, at least 4 bags per third. |
+| `laneCapacity` | bags | 1 | 3 | -1 | **Hard (layout)**: a fourth bag does not fit under the sign. |
+| `slideSpeed` | board px/s | 140 | 200 | -20 | Slower keeps lanes busy longer. |
+
+Ladder [Claude, provisional]: 28 levels, each an anchor that changes exactly one knob by one step.
+It lives on the `Baggage Sort` tab of `DIFFICULTY_LADDERS.xlsx`.
 
 ### 3.4 Garden Keeper (`garden-keeper`): removed from the core six
 

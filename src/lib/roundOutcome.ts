@@ -28,6 +28,8 @@ export const THRESHOLDS = {
   /** Station Master fails under this share of trains sent right first time, clears at the next. */
   stationMasterFailBelow: 0.5,
   stationMasterClearAt: 0.75,
+  /** Baggage Sort fails when lives run out, clears at this share of bags right first time. */
+  baggageSortClearAt: 0.8,
 } as const;
 
 const ratio = (part: number, whole: number) => (whole > 0 ? part / whole : 1);
@@ -69,12 +71,17 @@ export function stationMasterOutcome(m: { firstTryCorrect: number; totalTrains: 
   return share >= THRESHOLDS.stationMasterClearAt ? 'clear' : 'hold';
 }
 
+export function baggageSortOutcome(m: { endedOnLives: boolean; firstTimeAccuracy: number }): RoundOutcome {
+  if (m.endedOnLives) return 'fail';
+  return m.firstTimeAccuracy >= THRESHOLDS.baggageSortClearAt ? 'clear' : 'hold';
+}
+
 /*
  * The games whose failed round replays the same level (owner, 2026-11-18; Station
- * Master added with its revamp). Garden Keeper still reports losses and keeps today's
+ * Master and Baggage Sort since). Garden Keeper still reports losses and keeps today's
  * step-down until plan 3's ladder movement rule (DIFFICULTY_RULES X1) replaces it.
  */
-const SAME_LEVEL_ON_FAIL = new Set(['market-memory', 'spot-focus', 'serve-guests', 'train-yard']);
+const SAME_LEVEL_ON_FAIL = new Set(['market-memory', 'spot-focus', 'serve-guests', 'train-yard', 'baggage-sort']);
 
 export function keepsLevelOnFail(gameId: string): boolean {
   return SAME_LEVEL_ON_FAIL.has(gameId);

@@ -314,6 +314,20 @@ export interface StationMasterParams {
   similarColours: boolean;
 }
 
+/** Baggage Sort's ladder row (baggage design spec section 7). Speeds are board px/s. */
+export interface BaggageSortParams {
+  /** How many of the four bag sizes are in play. */
+  sizes: 2 | 3 | 4;
+  /** Colours per size, 1-7. */
+  colours: number;
+  beltSpeed: number;
+  spawnIntervalMs: number;
+  bagCount: number;
+  /** Bags a lane holds before it is full, its bin included. */
+  laneCapacity: number;
+  slideSpeed: number;
+}
+
 export interface ServeGuestsDynamicParams {
   /**
    * Largest order a guest can arrive with; each guest draws `minItemsPerGuest`..this many

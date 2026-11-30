@@ -41,6 +41,37 @@ describe('skillScores (FINAL_SPEC 7.1, measure only)', () => {
   it('Station Master: a row without trains gives association only', () =>
     expect(skillScores('train-yard', [r({ firstTryCorrect: 3, totalTrains: 4 })])).toEqual({ association: 75 }));
 
+  // [first-third hits, bags, last-third hits, bags]
+  const thirds = (h1: number, n1: number, h3: number, n3: number, endedOnLives = false) =>
+    r({ endedOnLives, thirds: { first: { hits: h1, bags: n1 }, last: { hits: h3, bags: n3 } }, drops: [] });
+  const drops = (...correct: boolean[]) => correct.map((c) => ({ correct: c, full: false }));
+
+  it('Baggage Sort: self-control is the share of lane drops on the right lane', () =>
+    expect(skillScores('baggage-sort', [
+      r({ endedOnLives: true, drops: [...drops(true, true, false), { correct: true, full: true }] }),
+    ])).toEqual({ selfControl: 75 }));
+
+  it('Baggage Sort: self-control pools rounds, lost ones included', () =>
+    expect(skillScores('baggage-sort', [
+      r({ endedOnLives: true, drops: drops(false, false, false) }), r({ endedOnLives: false, drops: drops(true) }),
+    ]).selfControl).toBe(25));
+
+  it('Baggage Sort: no drops, no self-control', () =>
+    expect(skillScores('baggage-sort', [thirds(4, 4, 4, 4)])).toEqual({ sustainedAttention: 100 }));
+
+  it('Baggage Sort: sustained attention compares the last third with the first', () => {
+    expect(skillScores('baggage-sort', [thirds(4, 4, 3, 4)]).sustainedAttention).toBe(75);
+    expect(skillScores('baggage-sort', [thirds(4, 4, 3, 4), thirds(2, 4, 4, 4)]).sustainedAttention).toBe(100);
+  });
+
+  it('Baggage Sort: sustained attention leaves out rounds lost on lives', () => {
+    expect(skillScores('baggage-sort', [thirds(4, 4, 3, 4), thirds(4, 4, 0, 4, true)]).sustainedAttention).toBe(75);
+    expect(skillScores('baggage-sort', [thirds(4, 4, 0, 4, true)])).toEqual({});
+  });
+
+  it('Baggage Sort: no hits in the first third, no sustained attention', () =>
+    expect(skillScores('baggage-sort', [thirds(0, 4, 4, 4)])).toEqual({}));
+
   it('Spot Focus: found share and response speed from find gaps', () => {
     expect(skillScores('spot-focus', [
       r({ differencesFound: 3, totalDifferences: 4, findTimesMs: [1000, 3000, 4000] }),

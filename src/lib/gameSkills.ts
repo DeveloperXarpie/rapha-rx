@@ -19,7 +19,7 @@ export type SkillId =
   | 'recall' | 'recognition' | 'retention' | 'sequences' | 'patterns' | 'association'
   // Attention & focus
   | 'responseTime' | 'accuracy' | 'concentration' | 'sustainedAttention'
-  | 'selectiveAttention' | 'taskSwitching'
+  | 'selectiveAttention' | 'taskSwitching' | 'selfControl'
   // Executive function
   | 'planning' | 'problemSolving' | 'decisionMaking' | 'reasoning'
   | 'cognitiveFlexibility' | 'sequencing';
@@ -53,6 +53,7 @@ export const SKILLS: Record<SkillId, Skill> = {
   sustainedAttention:   skill('sustainedAttention',   'attention'),
   selectiveAttention:   skill('selectiveAttention',   'attention'),
   taskSwitching:        skill('taskSwitching',        'attention'),
+  selfControl:          skill('selfControl',          'attention'),
   planning:             skill('planning',             'executive'),
   problemSolving:       skill('problemSolving',       'executive'),
   decisionMaking:       skill('decisionMaking',       'executive'),
@@ -95,6 +96,7 @@ export const SCORED_SKILLS: Record<string, [SkillId, SkillId]> = {
   'market-memory': ['recall', 'retention'],
   'train-yard':    ['sequences', 'association'],
   'spot-focus':    ['selectiveAttention', 'responseTime'],
+  'baggage-sort':  ['sustainedAttention', 'selfControl'],
   'serve-guests':  ['sequencing', 'decisionMaking'],
   'clear-the-way': ['planning', 'problemSolving'],
 };
@@ -111,6 +113,7 @@ export const GAME_SKILLS: Record<string, GameSkills> = {
   'market-memory': scored('market-memory', 'memory'),
   'train-yard':    scored('train-yard', 'memory'),
   'spot-focus':    scored('spot-focus', 'attention'),
+  'baggage-sort':  scored('baggage-sort', 'attention'),
   'garden-keeper': { category: 'attention', primary: 'selectiveAttention', secondary: ['accuracy'] },
   'serve-guests':  scored('serve-guests', 'executive'),
   'clear-the-way': scored('clear-the-way', 'executive'),

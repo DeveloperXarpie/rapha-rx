@@ -62,12 +62,13 @@ function extra(id: string, category: GameCategory): GameCatalogEntry {
  * must be changed together.
  */
 export const GAME_CATALOG: Record<string, GameCatalogEntry> = {
-  // The six with commissioned art, two per category.
+  // The games with commissioned art: two per category, and Garden Keeper.
   'market-memory':         marquee('market-memory',        'memory',    'shopping'),
   'train-yard':            marquee('train-yard',           'memory',    'station'),
   'spot-focus':            marquee('spot-focus',           'attention', 'spot'),
-  // Out of the core six (FINAL_SPEC D15): keeps its art and Free Play, leaves Home
-  // until Baggage Sort takes its place.
+  'baggage-sort':          marquee('baggage-sort',         'attention', 'baggage'),
+  // Out of the core six (FINAL_SPEC D15): keeps its art and Free Play. Baggage Sort has
+  // its place on Home.
   'garden-keeper':         { ...marquee('garden-keeper',       'attention', 'garden'), inDailySession: false },
   'serve-guests':          marquee('serve-guests',         'executive', 'tiffen'),
   'clear-the-way':         marquee('clear-the-way',        'executive', 'freeme'),

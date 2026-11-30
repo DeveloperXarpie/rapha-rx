@@ -22,7 +22,7 @@ The six games in scope, two per category:
 | Category | Games (player name, code id) |
 |---|---|
 | Memory | Shopping List (`market-memory`), Station Master (`train-yard`) |
-| Attention | Spot Focus (`spot-focus`), Baggage Sort (new, not yet designed) |
+| Attention | Spot Focus (`spot-focus`), Baggage Sort (`baggage-sort`, built in v1.44.0) |
 | Planning | Tiffin Time (`serve-guests`), Free Me (`clear-the-way`) |
 
 Garden Keeper (`garden-keeper`) left the core six on 2026-11-18 and gets no changes; Baggage Sort replaces it (`DIFFICULTY_RULES.md` section 3.4).

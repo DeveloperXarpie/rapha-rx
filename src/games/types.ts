@@ -11,6 +11,14 @@ export interface LevelResult {
   metrics: Record<string, unknown>;
 }
 
+/** What GameShell hands a game that draws its own header (OWN_CHROME_GAMES). */
+export interface BoardChrome {
+  requestExit: () => void;
+  levelLabel: string;
+  /** The exit dialog, the rotate gate or another tab covers the board: the round freezes where it is. */
+  paused: boolean;
+}
+
 /**
  * One stay in a game: from its board to leaving it. GameRouter mints the id on mount
  * and counts rounds, because the game and GameShell remount every round. Optional, so
