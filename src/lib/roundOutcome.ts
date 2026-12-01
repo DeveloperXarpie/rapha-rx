@@ -76,12 +76,17 @@ export function baggageSortOutcome(m: { endedOnLives: boolean; firstTimeAccuracy
   return m.firstTimeAccuracy >= THRESHOLDS.baggageSortClearAt ? 'clear' : 'hold';
 }
 
+/** Free Me has no near miss: a hint or a restart means the puzzle was not cleared. */
+export function clearTheWayOutcome(m: { hintsUsed: number; resets: number }): RoundOutcome {
+  return m.hintsUsed === 0 && m.resets === 0 ? 'clear' : 'fail';
+}
+
 /*
  * The games whose failed round replays the same level (owner, 2026-11-18; Station
  * Master and Baggage Sort since). Garden Keeper still reports losses and keeps today's
  * step-down until plan 3's ladder movement rule (DIFFICULTY_RULES X1) replaces it.
  */
-const SAME_LEVEL_ON_FAIL = new Set(['market-memory', 'spot-focus', 'serve-guests', 'train-yard', 'baggage-sort']);
+const SAME_LEVEL_ON_FAIL = new Set(['market-memory', 'spot-focus', 'serve-guests', 'train-yard', 'baggage-sort', 'clear-the-way']);
 
 export function keepsLevelOnFail(gameId: string): boolean {
   return SAME_LEVEL_ON_FAIL.has(gameId);

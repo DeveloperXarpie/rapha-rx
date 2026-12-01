@@ -533,6 +533,8 @@ The 18-guest cap leaves room to lengthen service above L30 if the playtest shows
 
 ### 3.6 Free Me (`clear-the-way`), Planning
 
+**Built in v1.46.0** to `2026-12-01_free-me-level-design-rules.md`, which replaces the ladder and four curation rules below (its section 4 lists them).
+
 **Skills**: Planning, Problem-solving.
 **Suggested ladder**: 30 levels (optimal moves 2-16, about two levels per value).
 

@@ -33,7 +33,7 @@ export default defineConfig({
         // Translations are precached rather than runtime-cached, so they are
         // revisioned with the build and a copy change ships with the code that
         // needs it. The old CacheFirst rule held them for a week past a deploy.
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}', 'locales/**/*.json'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2,mp3}', 'locales/**/*.json'],
         runtimeCaching: [
           {
             // Photo scenes are precached today (one scene, ~212 KB) via the webp glob

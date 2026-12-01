@@ -13,6 +13,9 @@ npm run build     # production build (outputs to dist/)
 npm run lint      # ESLint
 npm run preview   # preview the production build locally
 npm run ladders:import  # difficulty ladder sheet -> src/lib/ladders/anchors.generated.ts
+npm run freeme:bank     # rebuild Free Me's 1,200 puzzles (about 10 min), then run freeme:check
+npm run freeme:check    # re-solve every puzzle in the bank (npm test only samples them)
+npm run freeme:assets   # cut Free Me's six art styles from assets-src/FreeMe_Assets_01
 npm run ladders:export  # rebuild the sheet's ladder tabs from the app
 ```
 
@@ -93,14 +96,19 @@ Single Zustand store with `persist` middleware (localStorage key `brain-training
 Dexie (IndexedDB) database `BrainTrainingDB` with tables: `userProfile`, `sessionState`, `gameProgress`, `difficultyState`, `pendingEvents`. Schema versioning is in the `BrainTrainingDB` constructor — always add a new `.version()` block when changing the schema; never mutate existing versions.
 
 ### Difficulty ladders (`src/lib/ladders/`, since v1.38.0)
-Shopping List, Spot Focus, Tiffin Time, Station Master and Baggage Sort play from a numbered ladder instead of the 0-1
+Shopping List, Spot Focus, Tiffin Time, Station Master, Baggage Sort and Free Me play from a numbered ladder instead of the 0-1
 score (DIFFICULTY_RULES). Each game file holds anchor levels; `fillLadder` fills the rest
 and `ladders.test.ts` holds every guardrail - a broken rule is fixed with another anchor,
 never a clamp. A resident starts every game at level 1 each day (the UTC date, so 05:30
 IST), goes up one on a clear and down one after two fails in a row (`movement.ts`). The
 level lives on today's `difficultyState` row (`level`, `failStreak`). Bump
 `LADDER_VERSION` whenever a value changes; rounds log it.
-Free Me gets a ladder later; the other games keep the score below.
+Free Me joined in v1.46.0: 30 levels of 40 fixed puzzles, one art style for each five levels, rules in
+`docs/redesign-v2/2026-12-01_free-me-level-design-rules.md`. Its ladder (`freeMe.ts`) is written by hand, not
+imported from the sheet; `bank.generated.ts` is built from it and `bank.test.ts` holds the two together.
+Puzzles are stored exiting right and turned at runtime (`orient.ts`); played puzzles are in the Dexie
+`puzzleHistory` table. Leaving an unsolved puzzle is a fail (`leaveOutcome.ts`).
+The other games keep the score below.
 Since v1.41.0 (plan 3b part 1) Tiffin's ladder also sets seats (2-4), counter size (3-6), the
 smallest order, the cook band and the respawn gap, and Spot Focus mixes bold, medium and
 subtle differences on one board (`mediumCount`, `subtleCount`).
@@ -128,12 +136,17 @@ Each game has a `DifficultyState` record (score 0.0–1.0) per user per day. `ge
 
 Each game lives in `src/games/<category>/<GameName>/index.tsx` with a `levels.config.ts` (mostly unused now that dynamic difficulty drives params).
 
-### Sound (`src/lib/audio/`, since v1.44.0)
-A shared Web Audio synth engine (buses, reverb, voices, lounge music); no audio files. Baggage
-Sort is the first game to use it (`BaggageSort/sound.ts`, with its levels from the approved
-prototype). Sound obeys `settings.soundEnabled` and suspends while the board is paused. Baggage
-Sort's round runs in a DOM-free `sim.ts` that the board advances each frame, so it is unit-tested;
-`scripts/baggage-smoke.mjs` drives the real board against a dev server.
+### Sound (`src/lib/audio/`, since v1.44.0; all six daily games since v1.45.0)
+A shared Web Audio synth engine (buses, reverb, voices, lounge music). `soundCore.ts` owns the
+lifecycle (touch unlock, pause, mute, stop) for every game. A game lists its cues, loops and
+ambience in its own `sound.ts` (`SoundSpec`) and plays them through `useGameSound`; cues that mean
+the same everywhere are in `cues.ts`. Baggage Sort keeps its own approved `sound.ts` and sim.
+Boards pause on `BoardPaused`, which GameShell provides. Buttons use `uiPress` (`uiSound.ts`),
+which outlives the board. Three recorded clips are in `public/audio` (credits:
+`docs/redesign-v2/audio-credits.md`), each with a synthesised stand-in; everything else is synthesised.
+Sounds that could change a score are off in `decisions.ts` until the owner answers. No sound may give
+an answer away. `/dev/sounds` (DEV only) plays every cue. `scripts/baggage-smoke.mjs` drives Baggage
+Sort's real board against a dev server.
 
 ### i18n
 `src/lib/i18n.ts` — i18next with `i18next-http-backend`. There is one namespace, `common`,

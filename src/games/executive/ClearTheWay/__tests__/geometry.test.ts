@@ -4,7 +4,6 @@ import { parseLevel, type LevelDef } from '../model';
 
 const DEF: LevelDef = {
   id: 'test-geometry',
-  tier: 1,
   cols: 5,
   rows: 4,
   exit: { side: 'right', index: 2 },
@@ -91,7 +90,6 @@ describe('the largest board on the narrowest supported screen', () => {
   // The widest grid any level declares (see levels.ts), on a 360px phone.
   const WIDEST: LevelDef = {
     id: 'test-widest',
-    tier: 5,
     cols: 6,
     rows: 6,
     exit: { side: 'right', index: 2 },

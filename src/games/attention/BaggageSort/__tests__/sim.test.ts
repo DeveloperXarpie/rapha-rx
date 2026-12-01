@@ -278,6 +278,22 @@ describe('metrics', () => {
 });
 
 describe('reduced motion', () => {
+  it('keeps the sounds of a landing, a toss back and a lost bag', () => {
+    const landed = setup(bagsOf(0), {}, true);
+    run(landed.sim, 2);
+    carry(landed.sim, 0, 0);
+    expect(landed.ev.thud).toHaveBeenCalledWith(0, 0.55, true);
+
+    const tossed = setup(bagsOf(0), {}, true);
+    run(tossed.sim, 2);
+    carry(tossed.sim, 0, 'belt');
+    expect(tossed.ev.whoosh).toHaveBeenCalledOnce();
+
+    const lost = setup(bagsOf(0), {}, true);
+    run(lost.sim, 25);
+    expect(lost.ev.thud).toHaveBeenCalledExactlyOnceWith(0, 0.4, true);
+  });
+
   it('moves bags straight to their stops, with no bounce, squash or tilt', () => {
     const { sim } = setup(bagsOf(0), {}, true);
     run(sim, 2);

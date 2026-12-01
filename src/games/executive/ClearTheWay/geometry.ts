@@ -130,6 +130,23 @@ export function exitRect(exit: Exit, board: Board, m: BoardMetrics): { x: number
   }
 }
 
+/** The beacon's size in cells. It starts in the gap and ends inside the panel's padding. */
+const ARROW_SIZE = 0.86;
+
+/** The beacon's box: centred on the gap and pointing out of it, the same on all four sides. */
+export function arrowRect(exit: Exit, board: Board, m: BoardMetrics): { x: number; y: number; size: number } {
+  const gap = exitRect(exit, board, m);
+  const size = m.cell * ARROW_SIZE;
+  const acrossSide = exit.side === 'left' || exit.side === 'right';
+  const at = (acrossSide ? gap.y + gap.h / 2 : gap.x + gap.w / 2) - size / 2;
+  switch (exit.side) {
+    case 'right':  return { x: m.boardW - m.wall, y: at, size };
+    case 'left':   return { x: m.wall - size, y: at, size };
+    case 'bottom': return { x: at, y: m.boardH - m.wall, size };
+    case 'top':    return { x: at, y: m.wall - size, size };
+  }
+}
+
 /**
  * Where the key travels to when it escapes: straight out through the gap and clear of
  * the frame. Purely decorative, so it is measured in cells beyond the wall.

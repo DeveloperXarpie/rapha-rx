@@ -12,6 +12,10 @@ import Crate from './Crate';
 import ListCard from './ListCard';
 import ResultCard from './ResultCard';
 import Scene from './Scene';
+import { MARKET_SOUNDS } from './sound';
+import { SOUND_DECISIONS } from '../../../lib/audio/decisions';
+import { useGameSound } from '../../../lib/audio/useGameSound';
+import { uiPress } from '../../../lib/audio/uiSound';
 import { EffectView } from './effects';
 import { lifetime, makeConfetti, makeToast, type Effect } from './effectModel';
 import {
@@ -25,7 +29,7 @@ import {
 } from './secondTrip';
 import { marketMemoryOutcome } from '../../../lib/roundOutcome';
 import { BG_HOME, BG_STORE, PRELOAD } from './sprites';
-import { BLIND_MS, MarketMemoryStyles } from './styles';
+import { BADGE_STAGGER_MS, BLIND_MS, MarketMemoryStyles } from './styles';
 import InstructionPanel, { InstructionPanelStyles } from '../../../components/chrome/InstructionPanel';
 import StageBackdrop from '../../../components/chrome/StageBackdrop';
 
@@ -45,6 +49,9 @@ import StageBackdrop from '../../../components/chrome/StageBackdrop';
 const ARM_MS = 40;
 const DOT_TICK_MS = 120;
 const HINT_MS = 3000;
+/** The result card's entrance, before its badges are heard. */
+const CARD_IN_S = 0.26;
+const STEP_MS = 320;
 
 // ─── Params ───────────────────────────────────────────────────────────────────
 
@@ -87,6 +94,7 @@ interface MarketMemoryProps {
 export default function MarketMemory({ levelConfig, onLevelComplete, visit }: MarketMemoryProps) {
   const { t } = useTranslation();
   const reduced = useReducedMotion();
+  const sound = useGameSound(MARKET_SOUNDS);
 
   const params = useMemo<MarketMemoryParams>(
     () => ({ ...DEFAULT_PARAMS, ...(levelConfig.params as unknown as Partial<MarketMemoryParams>) }),
@@ -150,7 +158,8 @@ export default function MarketMemory({ levelConfig, onLevelComplete, visit }: Ma
   useEffect(() => {
     mountedAt.current = Date.now();
     if (trip) shoppingAt.current = mountedAt.current;
-  }, [trip]);
+    sound.play(trip ? 'shopBell' : 'rustle');
+  }, [trip, sound]);
 
   // The store backdrop and the DONE button are needed the moment the cover comes down.
   // Warming them during encoding means the change of place is never a blank frame.
@@ -198,9 +207,11 @@ export default function MarketMemory({ levelConfig, onLevelComplete, visit }: Ma
   const handleReady = useCallback(() => {
     if (phase !== 'encoding') return;
     studyMs.current = Date.now() - mountedAt.current;
+    uiPress();
+    sound.play('cover', { delay: 0.05 });
     setBlindDown(true);
     setPhase('covering');
-  }, [phase]);
+  }, [phase, sound]);
 
   useEffect(() => {
     if (phase !== 'covering') return;
@@ -216,6 +227,9 @@ export default function MarketMemory({ levelConfig, onLevelComplete, visit }: Ma
     if (phase !== 'travel') return;
 
     const holdStart = Date.now();
+    if (SOUND_DECISIONS.memoryStudySound) {
+      sound.play('footsteps', { n: Math.floor(params.retentionMs / STEP_MS) });
+    }
     dotTimer.current = window.setInterval(() => {
       setRetentionPct(Math.max(0, Math.min(1, (Date.now() - holdStart) / params.retentionMs)));
     }, DOT_TICK_MS);
@@ -226,15 +240,17 @@ export default function MarketMemory({ levelConfig, onLevelComplete, visit }: Ma
       setBlindDown(false);
       setPhase('revealing');
     }, params.retentionMs);
-  }, [phase, params.retentionMs]);
+  }, [phase, params.retentionMs, sound]);
 
   useEffect(() => {
     if (phase !== 'revealing') return;
+    sound.play('cover');
+    sound.play('shopBell', { delay: 0.25 });
     later(() => {
       shoppingAt.current = Date.now();
       setPhase('shopping');
     }, BLIND_MS);
-  }, [phase, later]);
+  }, [phase, later, sound]);
 
   // ─── Interaction ────────────────────────────────────────────────────────────
 
@@ -243,35 +259,45 @@ export default function MarketMemory({ levelConfig, onLevelComplete, visit }: Ma
     const id = round.crates[index];
 
     if (pickedRef.current.includes(id)) {
+      sound.play('unpick');
       setPicked((prev) => prev.filter((p) => p !== id));
       return;
     }
     if (pickedRef.current.length >= round.list.length) {
+      sound.play('refuse');
       pushEffects([makeToast(x, y, t('mm.basketFull', 'Cart full'))]);
       return;
     }
     if (firstPickAt.current === 0) firstPickAt.current = Date.now();
     pickOrderRef.current.push(id);
+    sound.play('pick');
+    if (pickedRef.current.length + 1 === round.list.length) sound.play('settle', { delay: 0.25 });
     setPicked((prev) => [...prev, id]);
-  }, [phase, round, pushEffects, t]);
+  }, [phase, round, pushEffects, t, sound]);
 
   const handleRemove = useCallback((slot: number) => {
     if (phase !== 'shopping') return;
+    sound.play('unpick');
     setPicked((prev) => prev.filter((_, i) => i !== slot));
-  }, [phase]);
+  }, [phase, sound]);
 
   const handleHint = useCallback(() => {
     if (phase !== 'shopping' || hintsLeft <= 0) return;
     const remaining = round.list.filter((id) => !pickedRef.current.includes(id));
+    uiPress();
     if (remaining.length === 0) return;
 
+    sound.play('sparkle');
     hintsUsedRef.current += 1;
     setHintsLeft((h) => h - 1);
     setPeek(remaining[Math.floor(Math.random() * remaining.length)]);
 
     if (hintTimer.current !== null) window.clearTimeout(hintTimer.current);
-    hintTimer.current = window.setTimeout(() => setPeek(null), HINT_MS);
-  }, [phase, hintsLeft, round.list]);
+    hintTimer.current = window.setTimeout(() => {
+      setPeek(null);
+      sound.play('hintEnds');
+    }, HINT_MS);
+  }, [phase, hintsLeft, round.list, sound]);
 
   const handleSubmit = useCallback(() => {
     if (phase !== 'shopping' || picked.length === 0) return;
@@ -284,8 +310,27 @@ export default function MarketMemory({ levelConfig, onLevelComplete, visit }: Ma
     // celebrated a round the resident had mostly got wrong.
     if (score.perfect) pushEffects(makeConfetti(400, 1000));
 
+    if (hintTimer.current !== null) window.clearTimeout(hintTimer.current);
+    setPeek(null);
+
+    // The card checks the cart off: each badge is heard as it lands, then how the round went.
+    sound.play('till');
+    sound.play('card', { delay: 0.1 });
+    const shown = resultRows(round.list, picked).filter((r) => r.status !== 'missed');
+    let right = 0;
+    shown.forEach((row, i) => {
+      const delay = CARD_IN_S + (i * BADGE_STAGGER_MS) / 1000;
+      if (row.status === 'correct') sound.play('tick', { delay, n: ++right });
+      else sound.play('cross', { delay });
+    });
+    const graded = marketMemoryOutcome({
+      correct: score.correct.length, listLength: round.list.length, wrong: score.wrong.length,
+    });
+    const end = score.perfect ? 'clear' : trip || graded !== 'fail' ? 'hold' : 'fail';
+    sound.play(end, { delay: CARD_IN_S + (shown.length * BADGE_STAGGER_MS) / 1000 + 0.3 });
+
     setPhase('roundEnd');
-  }, [phase, picked, round.list, clearPhaseTimer, pushEffects]);
+  }, [phase, picked, round.list, clearPhaseTimer, pushEffects, sound, trip]);
 
   /*
    * A round under half recalled is failed (D20): the button reads Replay and the next
@@ -298,6 +343,7 @@ export default function MarketMemory({ levelConfig, onLevelComplete, visit }: Ma
   const commit = useCallback(() => {
     if (committedRef.current) return;
     committedRef.current = true;
+    uiPress();
     const score = result ?? scoreRound(round.list, picked);
     if (visit && visit.round === 0 && !trip) {
       recordFirstRound(visit.id, round.list, score.correct.length);

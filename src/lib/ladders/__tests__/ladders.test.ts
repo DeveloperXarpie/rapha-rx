@@ -15,12 +15,12 @@ function eachLevel<T>(rows: T[], check: (row: T, prev: T | undefined, level: num
 }
 
 describe('ladder index', () => {
-  it('knows the five ladder games and their lengths', () => {
-    expect(['market-memory', 'spot-focus', 'serve-guests', 'train-yard', 'baggage-sort'].every(isLadderGame)).toBe(true);
+  it('knows the six ladder games and their lengths', () => {
+    expect(['market-memory', 'spot-focus', 'serve-guests', 'train-yard', 'baggage-sort', 'clear-the-way'].every(isLadderGame)).toBe(true);
     expect(isLadderGame('garden-sequencer')).toBe(false);
-    expect([ladderLength('market-memory'), ladderLength('spot-focus'), ladderLength('serve-guests'), ladderLength('train-yard'), ladderLength('baggage-sort')])
-      .toEqual([20, 24, 30, 24, 28]);
-    expect(LADDER_VERSION).toBe('0.4');
+    expect([ladderLength('market-memory'), ladderLength('spot-focus'), ladderLength('serve-guests'), ladderLength('train-yard'), ladderLength('baggage-sort'), ladderLength('clear-the-way')])
+      .toEqual([20, 24, 30, 24, 28, 30]);
+    expect(LADDER_VERSION).toBe('0.5');
   });
   it('clamps a level to the ladder', () => {
     expect(ladderParams('spot-focus', 0)).toEqual(SF.LADDER[0]);

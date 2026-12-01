@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LevelResult } from '../../../components/GameShell';
 import type { LevelConfig } from '../../types';
@@ -7,37 +7,28 @@ import { useReducedMotion } from '../../../lib/useReducedMotion';
 import { useStageFit } from '../../../hooks/useStageFit';
 
 import {
-  boardMetrics, cornerRect, CORNERS, escapeOffset, exitRect, pieceOrigin, pieceSize, railRect, SIDES,
+  arrowRect, boardMetrics, cornerRect, CORNERS, escapeOffset, exitRect, pieceOrigin, pieceSize, railRect, SIDES,
 } from './geometry';
 import {
   allowedAxes, applyMove, isSolved, keyEscapeSlide, parseLevel, travelRange,
   type Axis, type Board, type LevelDef, type Piece,
 } from './model';
+import { puzzlesFor } from './bank';
 import { nextBestMove } from './solver';
-import { pickLevel } from './levels';
-import { blockSlab, cornerFlip, floorPaint, keyFacing, railPaint, SKIN } from './skin';
-import { CORNER_RATIO } from './sprites';
+import { arrowTurn, blockSlab, cornerFlip, floorPaint, keyFacing, railPaint, SKIN, skinFor } from './skin';
 import { ClearTheWayStyles } from './styles';
+import { dragFeel, FISH_SOUNDS, type DragFeel, type FishCue } from './sound';
+import { useGameSound } from '../../../lib/audio/useGameSound';
+import { LeaveOutcome } from '../../../lib/leaveOutcome';
+import { hintUnlocksAt, type FreeMeParams } from '../../../lib/ladders/freeMe';
+import { clearTheWayOutcome } from '../../../lib/roundOutcome';
+import { uiPress } from '../../../lib/audio/uiSound';
+import SoundButton from '../../../components/chrome/SoundButton';
 import InstructionPanel, { InstructionPanelStyles } from '../../../components/chrome/InstructionPanel';
 import StageBackdrop from '../../../components/chrome/StageBackdrop';
 
-// ─── Params ───────────────────────────────────────────────────────────────────
-
-export interface ClearTheWayParams {
-  /** 1-5, from the daily difficulty score. Chooses which shelf of the catalog to draw from. */
-  tier: number;
-}
-
-const DEFAULT_PARAMS: ClearTheWayParams = { tier: 1 };
-
 /** Finger travel before a free 1x1 commits to an axis, so one drag is always one move. */
 const AXIS_LOCK_PX = 8;
-
-/**
- * The hint appears only once the player has spent twice the optimal move count. With no
- * timer and no fail state, a stuck resident is otherwise stuck for good.
- */
-const HINT_AFTER_RATIO = 2;
 
 /** Beat between the lane opening and the fish leaving, so the player sees what freed it. */
 const CLEAR_BEAT_MS = 300;
@@ -49,6 +40,13 @@ const SWIM_MS = 450;
 const BUBBLE_STOPS = [0.12, 0.28, 0.44, 0.6, 0.76, 0.92];
 
 type Phase = 'play' | 'clearing' | 'swimming' | 'escaping' | 'done';
+
+const PHASE_CUE: Record<Phase, FishCue | null> = {
+  play: null, clearing: 'open', swimming: 'swim', escaping: 'escape', done: 'freed',
+};
+
+/** A block's length, which is how heavy it sounds. */
+const lengthOf = (p: Piece) => Math.max(p.w, p.h);
 
 interface Props {
   levelConfig: LevelConfig;
@@ -62,22 +60,21 @@ interface Props {
 
 export default function ClearTheWay({ levelConfig, onLevelComplete, generatedContent, reducedMotion }: Props) {
   const { t } = useTranslation();
+  const sound = useGameSound(FISH_SOUNDS);
 
-  const params: ClearTheWayParams = useMemo(
-    () => ({ ...DEFAULT_PARAMS, ...(levelConfig.params as Partial<ClearTheWayParams>) }),
-    [levelConfig.params],
-  );
+  const params = levelConfig.params as unknown as FreeMeParams;
+  const skin = useMemo(() => skinFor(params.art), [params.art]);
 
   // One puzzle per round. GameRouter remounts this component between rounds, so the
   // level is chosen once and never changes underneath the player.
-  const level = useMemo(
-    () => generatedContent?.level ?? pickLevel(params.tier),
-    [generatedContent, params.tier],
-  );
+  const level = generatedContent?.level ?? puzzlesFor(params.level)[0];
   const start = useMemo(() => parseLevel(level), [level]);
 
   const [board, setBoard] = useState<Board>(start);
+  /** Moves since the last restart, which is what Planning is judged on. */
   const [moves, setMoves] = useState(0);
+  /** Moves before it. The hint counts these too, or restarting would put help further away. */
+  const [spent, setSpent] = useState(0);
   const [resets, setResets] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
   const [hintPieceId, setHintPieceId] = useState<string | null>(null);
@@ -120,6 +117,8 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
     ranges: Record<Axis, { min: number; max: number }>;
     axis: Axis | null;
     offset: number;
+    length: number;
+    feel: DragFeel;
   }>(null);
 
   const [drag, setDrag] = useState<null | { pieceId: string; axis: Axis | null; offset: number }>(null);
@@ -141,7 +140,10 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
       },
       axis,
       offset: 0,
+      length: lengthOf(piece),
+      feel: { cell: 0, contact: 0 },
     };
+    sound.play(piece.isKey ? 'fish' : 'block', { k: 0.6, n: lengthOf(piece) });
     setDrag({ pieceId: piece.id, axis, offset: 0 });
     setHintPieceId(null);
   }
@@ -163,7 +165,16 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
     const range = d.ranges[d.axis];
     const raw = d.axis === 'x' ? dx : dy;
     // Clamped to the free run, so a block visibly stops dead against its neighbour.
+    const was = d.offset;
     d.offset = Math.max(range.min * metrics.cell, Math.min(range.max * metrics.cell, raw));
+    const feel = dragFeel(raw, range.min, range.max, metrics.cell);
+    const speed = Math.min(1, (Math.abs(d.offset - was) / metrics.cell) * 8);
+    if (speed > 0) sound.pulse('scrape', speed);
+    if (feel.cell !== d.feel.cell) sound.play('cell');
+    if (feel.contact !== 0 && feel.contact !== d.feel.contact) {
+      sound.play('knock', { k: 0.4 + speed * 0.6, n: d.length });
+    }
+    d.feel = feel;
     setDrag({ pieceId: d.pieceId, axis: d.axis, offset: d.offset });
   }
 
@@ -176,7 +187,11 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
 
     const range = d.ranges[d.axis];
     const delta = Math.max(range.min, Math.min(range.max, Math.round(d.offset / metrics.cell)));
-    if (delta === 0) return;
+    if (delta === 0) {
+      if (d.offset !== 0) sound.play('putBack');
+      return;
+    }
+    sound.play('clunk', { n: d.length });
 
     const next = applyMove(board, d.pieceId, d.axis, delta);
     setBoard(next);
@@ -240,32 +255,57 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
     return () => clearTimeout(id);
   }, [phase, reduced]);
 
+  // By phase rather than by step: a fish dragged out by hand skips the first two.
+  useEffect(() => {
+    const cue = PHASE_CUE[phase];
+    if (cue) sound.play(cue);
+  }, [phase, sound]);
+
   // ── Controls ───────────────────────────────────────────────────────────────
 
   function handleReset() {
+    uiPress();
+    sound.play('restart', { delay: 0.1 });
     setBoard(start);
+    setSpent((n) => n + moves);
+    setMoves(0);
     setResets((r) => r + 1);
     setHintPieceId(null);
     setTrail(null);
-    // The move counter keeps running: it counts what this puzzle cost, and starting over
-    // is one of the things it cost.
   }
 
   function handleHint() {
     const move = nextBestMove(board);
-    if (!move) return;
+    uiPress();
+    if (!move) {
+      sound.play('noHint');
+      return;
+    }
+    sound.play('hint');
     setHintPieceId(move.pieceId);
     setHintsUsed((h) => h + 1);
   }
 
+  const outcome = clearTheWayOutcome({ hintsUsed, resets });
+
+  // Walking away from a puzzle is not clearing it; walking away from a solved one is fine.
+  const leave = useContext(LeaveOutcome);
+  const solved = phase !== 'play';
+  useEffect(() => {
+    leave?.(solved ? outcome : 'fail');
+  }, [leave, solved, outcome]);
+
   function handleFinish() {
+    uiPress();
     onLevelComplete({
       levelId: levelConfig.id,
       durationSeconds: Math.floor((Date.now() - startedAt.current) / 1000),
       completed: true,
       metrics: {
         levelKey: level.id,
-        tier: level.tier,
+        art: params.art,
+        exitSide: level.exit.side,
+        outcome,
         movesUsed: moves,
         minMoves: level.minMoves,
         resets,
@@ -274,10 +314,19 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
     });
   }
 
-  const hintUnlocked = phase === 'play' && level.minMoves > 0 && moves >= level.minMoves * HINT_AFTER_RATIO;
+  const hintUnlocked = phase === 'play' && moves + spent >= hintUnlocksAt(level.minMoves, params.hintRatio);
+  // Once a puzzle: the button also comes and goes with the round's phases.
+  const hintHeard = useRef(false);
+  useEffect(() => {
+    if (!hintUnlocked || hintHeard.current) return;
+    hintHeard.current = true;
+    sound.play('hintReady');
+  }, [hintUnlocked, sound]);
+
   const gap = exitRect(board.exit, board, metrics);
+  const arrow = arrowRect(board.exit, board, metrics);
   const escape = escapeOffset(board.exit, metrics);
-  const cornerSize = Math.round(metrics.wall * CORNER_RATIO);
+  const cornerSize = Math.round(metrics.wall * skin.cornerRatio);
   const gone = phase === 'escaping' || phase === 'done';
   const swimming = phase === 'swimming';
 
@@ -286,7 +335,7 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
       <ClearTheWayStyles reduced={reduced} />
       <InstructionPanelStyles />
       {/* The tank's own water, filling whatever the column is not. */}
-      <StageBackdrop src={SKIN.backdrop} />
+      <StageBackdrop src={skin.backdrop} />
 
       {/*
         The shared blue instruction panel, since the Sep-17 review. It was a plain line
@@ -313,7 +362,7 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
             // the screen by exactly this much.
             padding: metrics.pad,
             borderRadius: 28,
-            backgroundImage: `url(${SKIN.backdrop})`,
+            backgroundImage: `url(${skin.backdrop})`,
             backgroundSize: 'cover',
             // Bottom, so the seabed and its anchor stay in shot as the panel gets shorter.
             backgroundPosition: 'center bottom',
@@ -349,7 +398,7 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
                 top: metrics.wall,
                 width: metrics.boardW - metrics.wall * 2,
                 height: metrics.boardH - metrics.wall * 2,
-                ...floorPaint(metrics.cell),
+                ...floorPaint(skin, metrics.cell),
                 boxShadow: '0 8px 0 rgba(0,0,0,.28)',
               }}
             />
@@ -358,7 +407,7 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
               <div
                 key={side}
                 className="absolute"
-                style={{ ...railRect(side, metrics), ...railPaint(side, metrics.wall) }}
+                style={{ ...railRect(side, metrics), ...railPaint(skin, side, metrics.wall) }}
                 aria-hidden
               />
             ))}
@@ -368,7 +417,7 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
               className="absolute"
               style={{
                 left: gap.x, top: gap.y, width: gap.w, height: gap.h,
-                ...floorPaint(metrics.cell),
+                ...floorPaint(skin, metrics.cell),
                 // Kept in step with the floor beside it, so the gap reads as the floor
                 // running out through the wall rather than as a tile patched into it.
                 backgroundPosition: `${metrics.wall - gap.x}px ${metrics.wall - gap.y}px`,
@@ -378,7 +427,7 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
             {CORNERS.map((corner) => (
               <img
                 key={corner}
-                src={SKIN.corner}
+                src={skin.corner}
                 alt=""
                 className="absolute pointer-events-none"
                 style={{
@@ -396,11 +445,11 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
               alt=""
               className="ctw-exit-glow absolute pointer-events-none"
               style={{
-                left: gap.x + gap.w,
-                top: gap.y + gap.h / 2 - metrics.cell * 0.35,
-                width: metrics.cell * 0.6,
-                height: metrics.cell * 0.7,
-                objectFit: 'contain',
+                left: arrow.x,
+                top: arrow.y,
+                width: arrow.size,
+                height: arrow.size,
+                transform: arrowTurn(board.exit.side),
               }}
               aria-hidden
             />
@@ -455,7 +504,7 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
                       `contain`ed so the sheet's own inset shows the floor between blocks
                       and no sprite is ever stretched to fit. */}
                   <img
-                    src={piece.isKey ? SKIN.key : blockSlab(piece)}
+                    src={piece.isKey ? SKIN.key : blockSlab(skin, piece)}
                     alt=""
                     draggable={false}
                     className="w-full h-full pointer-events-none"
@@ -509,7 +558,9 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
                     moves, best: level.minMoves,
                   })}
                 </p>
-                <Button variant="kit" onClick={handleFinish}>{t('clearTheWay.next', 'Next puzzle')}</Button>
+                <Button variant="kit" onClick={handleFinish}>
+                  {outcome === 'fail' ? t('btn.replay', 'Replay') : t('clearTheWay.next', 'Next puzzle')}
+                </Button>
               </div>
             </div>
           )}
@@ -518,6 +569,7 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
 
       {/* HUD */}
       <div className="flex flex-wrap items-center justify-center gap-3">
+        <SoundButton className="relative" style={{ marginTop: -12, marginBottom: -12 }} />
         <span className="shell-tag shell-tag-level">
           {t('clearTheWay.moves', 'Moves')}: {moves}
         </span>

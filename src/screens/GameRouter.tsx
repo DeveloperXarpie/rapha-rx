@@ -10,9 +10,7 @@ import {
   getRememberMatchParams, getSpotFocusParams, getMorningRoutineParams, getWordSearchParams,
   getShoppingListParams, getSequenceRepeatParams, getFocusFilterParams,
   getRecipeBuilderParams, getGardenSequencerParams,
-  getServeGuestsParams, getMarketMemoryParams, getGardenKeeperParams,
-  getClearTheWayParams,
-  type StationMasterParams, type BaggageSortParams,
+  getServeGuestsParams, getMarketMemoryParams, getGardenKeeperParams,  type StationMasterParams, type BaggageSortParams,
 } from '../lib/dynamicDifficulty';
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import GameShell, { type LevelResult } from '../components/GameShell';
@@ -44,7 +42,9 @@ import { generateRememberMatchContent, type GeneratedRememberMatchContent } from
 import { generateSpotFocusContent, type GeneratedScene } from '../lib/contentGenerators/spotFocus';
 import { generateMorningRoutineContent, type GeneratedRoutineContent } from '../lib/contentGenerators/morningRoutine';
 import { generateWordSearchContent } from '../lib/contentGenerators/wordSearch';
-import { generateClearTheWayContent } from '../lib/contentGenerators/clearTheWay';
+import { generateClearTheWayContent, recordClearTheWayRound, type GeneratedClearTheWayContent } from '../lib/contentGenerators/clearTheWay';
+import { loadPuzzleHistory } from '../lib/puzzleHistory';
+import type { FreeMeParams } from '../lib/ladders/freeMe';
 
 // ─── Registry ─────────────────────────────────────────────────────────────────
 
@@ -216,10 +216,11 @@ function generateContentForGame(
   }
 
   if (gameId === 'clear-the-way') {
-    const params = getClearTheWayParams(score);
+    // No score curve: off the ladder it plays the first rung.
+    const params = ladderParams(gameId, onLadder ? level : 1) as FreeMeParams;
     return {
       levelConfig: { id: levelId, labelKey: `level.${level}`, params: params as unknown as Record<string, unknown> },
-      generatedContent: generateClearTheWayContent(params),
+      generatedContent: generateClearTheWayContent(params.level),
     };
   }
 
@@ -285,6 +286,8 @@ export default function GameRouter() {
       return;
     }
     if (!gameId || !profile) return;
+    // Before the first board, because a round's puzzle is chosen during render.
+    if (gameId === 'clear-the-way') await loadPuzzleHistory(profile.userId);
     if (onLadder) {
       setLadderLevel(await getTodayLevel(profile.userId, gameId));
       return;
@@ -313,6 +316,13 @@ export default function GameRouter() {
     return generateContentForGame(gameId, difficultyScore, onLadder ? ladderLevel : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameKey, difficultyScore, ladderLevel, gameId]);
+
+  // Recorded once the board is up, and never for a debug probe.
+  const roundUserId = profile?.userId;
+  useEffect(() => {
+    if (gameId !== 'clear-the-way' || loading || debugLevel !== null || !roundUserId || !generatedContent) return;
+    recordClearTheWayRound(roundUserId, generatedContent as GeneratedClearTheWayContent);
+  }, [gameId, loading, debugLevel, roundUserId, generatedContent]);
 
   if (!entry) return <Navigate to="/app/home" replace />;
   if (loading) return (

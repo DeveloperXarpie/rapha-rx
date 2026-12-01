@@ -50,7 +50,6 @@ export interface Move {
  */
 export interface LevelDef {
   id: string;
-  tier: number;
   cols: number;
   rows: number;
   exit: Exit;

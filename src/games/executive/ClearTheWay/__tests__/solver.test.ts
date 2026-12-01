@@ -5,7 +5,6 @@ import { solve, nextBestMove } from '../solver';
 /** Two moves: drop b out of the lane, then slide the key out. */
 const TWO_MOVER: LevelDef = {
   id: 'test-two-mover',
-  tier: 1,
   cols: 4,
   rows: 4,
   exit: { side: 'right', index: 1 },
@@ -36,7 +35,6 @@ const ONE_MOVER: LevelDef = {
 /** c spans the full height of the board in the key's way, so it can never move. */
 const UNSOLVABLE: LevelDef = {
   id: 'test-unsolvable',
-  tier: 1,
   cols: 4,
   rows: 3,
   exit: { side: 'right', index: 1 },

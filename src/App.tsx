@@ -14,6 +14,7 @@ import FreePlayScreen from './screens/FreePlayScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import RequireProfile from './components/RequireProfile';
 import SessionManager from './session/SessionManager';
+import SoundGallery from './screens/dev/SoundGallery';
 import ChromeGallery from './screens/dev/ChromeGallery';
 import DebugLevels from './screens/dev/DebugLevels';
 import { DEBUG_LEVELS_PATH } from './lib/debugLevels';
@@ -66,6 +67,9 @@ export default function App() {
         {/* DEV-only chrome harness. Tree-shaken out of production by the env guard. */}
         {import.meta.env.DEV && (
           <Route path="/dev/chrome" element={<ChromeGallery />} />
+        )}
+        {import.meta.env.DEV && (
+          <Route path="/dev/sounds" element={<SoundGallery />} />
         )}
 
         {/* Fallback */}

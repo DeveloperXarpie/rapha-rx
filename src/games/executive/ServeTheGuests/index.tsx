@@ -27,6 +27,10 @@ import {
 } from './sprites';
 import { Bar, type BarTint } from './Bar';
 import { BUTTON_SKIN, COLOURS } from './palette';
+import { RED_PATIENCE, TIFFIN_SOUNDS, tiffinEvents } from './sound';
+import { SOUND_DECISIONS } from '../../../lib/audio/decisions';
+import { useGameSound } from '../../../lib/audio/useGameSound';
+import { uiPress } from '../../../lib/audio/uiSound';
 import { ServeTheGuestsStyles } from './styles';
 import StageBackdrop from '../../../components/chrome/StageBackdrop';
 
@@ -78,6 +82,7 @@ interface Props {
 
 export default function ServeTheGuests({ levelConfig, onLevelComplete, reducedMotion }: Props) {
   const { t, i18n } = useTranslation();
+  const sound = useGameSound(TIFFIN_SOUNDS);
 
   const params: ServeGuestsParams = useMemo(
     () => ({ ...DEFAULT_PARAMS, ...(levelConfig.params as Partial<ServeGuestsParams>) }),
@@ -133,16 +138,41 @@ export default function ServeTheGuests({ levelConfig, onLevelComplete, reducedMo
     return () => window.clearInterval(id);
   }, [imagesReady, state.done, params.maxItemsPerGuest, params.guestMix]);
 
-  const handleDishTap = useCallback((index: number) => {
-    setState((prev) => tapDish(prev, index));
-  }, []);
-
   // Clear, hold or fail (D20). A fail turns the overlay's button into Replay.
   const outcome = serveGuestsOutcome(state);
+
+  // ── Sound ───────────────────────────────────────────────────────────────────
+
+  /** The last state heard, so each change sounds once. */
+  const stateRef = useRef(state);
+  useEffect(() => {
+    const before = stateRef.current;
+    stateRef.current = state;
+    const spoiling = (s: GameState, i: number) => spoilProgress(s, s.dishes[i]) > 0;
+    for (const { cue, n } of tiffinEvents(before, state, SOUND_DECISIONS.tiffinWarnings, spoiling)) {
+      sound.play(cue, { n });
+    }
+  }, [state, sound]);
+
+  // One sizzle, however many dishes cook. It ends as a dish is ready, so it is a warning too.
+  const sizzling = SOUND_DECISIONS.tiffinWarnings && !state.done && state.dishes.some((d) => d.state === 'cooking');
+  useEffect(() => { sound.loop('sizzle', sizzling ? 1 : 0); }, [sound, sizzling]);
+
+  useEffect(() => {
+    if (!state.done) return;
+    sound.fadeAmbience();
+    sound.play(outcome, { delay: 0.3 });
+  }, [state.done, outcome, sound]);
+
+  const handleDishTap = useCallback((index: number) => {
+    if (stateRef.current.dishes[index]?.state === 'cooking') sound.play('dull');
+    setState((prev) => tapDish(prev, index));
+  }, [sound]);
 
   // Only ever called from the completion overlay's button, so the `state` it closes over is
   // the finished round's.
   const finish = useCallback(() => {
+    uiPress();
     onLevelComplete({
       levelId: levelConfig.id,
       // The model's own clock, which excludes the sprite preload the loop waits on.
@@ -335,7 +365,7 @@ function SeatView({ seat, seats, guest, t }: { seat: number; seats: number; gues
   if (!guest) return null;
 
   const pct = Math.max(0, Math.min(1, guest.left / guest.patience));
-  const patienceTint: BarTint = pct > 0.55 ? 'green' : pct > 0.28 ? 'amber' : 'red';
+  const patienceTint: BarTint = pct > 0.55 ? 'green' : pct > RED_PATIENCE ? 'amber' : 'red';
 
   const enter = guest.phase === 'in';
   const leaving = guest.phase === 'out';
@@ -567,7 +597,8 @@ function DishCard({
     <button
       type="button"
       onClick={() => onTap(index)}
-      disabled={dish.state === 'cooking'}
+      // Not `disabled`: a tap on a cooking dish does nothing, but it is heard.
+      aria-disabled={dish.state === 'cooking'}
       aria-label={ariaLabel}
       className={nudging ? 'sg-nudge' : undefined}
       style={{

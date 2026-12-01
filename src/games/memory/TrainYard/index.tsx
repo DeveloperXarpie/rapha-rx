@@ -8,6 +8,9 @@ import { stationMasterOutcome } from '../../../lib/roundOutcome';
 import { useReducedMotion } from '../../../lib/useReducedMotion';
 import { useImagesReady } from '../../../lib/useImagesReady';
 import { useStageScale } from '../../../hooks/useStageFit';
+import { SOUND_DECISIONS } from '../../../lib/audio/decisions';
+import { useGameSound } from '../../../lib/audio/useGameSound';
+import { toggleSound, uiPress } from '../../../lib/audio/uiSound';
 import { useAppStore } from '../../../store';
 import StageBackdrop from '../../../components/chrome/StageBackdrop';
 
@@ -28,6 +31,7 @@ import {
 import {
   BACKGROUND, SIGNAL_GREEN, SIGNAL_RED, STATION_GREY, engineSprite, roundSpriteUrls, stationSprite,
 } from './sprites';
+import { STATION_SOUNDS } from './sound';
 import { useScheduler } from './useScheduler';
 import { previousColours, rememberColours } from './visitMemory';
 
@@ -42,6 +46,8 @@ const FEEDBACK_MS = 1700;
 const BACK_MS = 1000;
 /** Reduced motion: the engine jumps, and the card follows after this beat. */
 const JUMP_MS = 250;
+/** The round-end sound, after the stations' colours have come back. */
+const END_SOUND_S = 0.5;
 
 const STEM_D = svgPath(STEM);
 const SIGNAL_SIZE = { w: 55, h: 124 };
@@ -117,7 +123,7 @@ export default function StationMaster({ levelConfig, onLevelComplete, visit, chr
   const { t } = useTranslation();
   const reduced = useReducedMotion();
   const soundOn = useAppStore((s) => s.settings.soundEnabled);
-  const updateSetting = useAppStore((s) => s.updateSetting);
+  const sound = useGameSound(STATION_SOUNDS);
 
   // The ladder's first rung fills anything the router did not pass.
   const params = useMemo<StationMasterParams>(() => ({
@@ -187,6 +193,11 @@ export default function StationMaster({ levelConfig, onLevelComplete, visit, chr
 
   /** Puts train `n` on the stem and runs it in from the bottom edge to the signals. */
   const bringIn = useCallback((n: number) => {
+    // The first train runs in during the memory hold, which stays quiet (decision Q1).
+    if (n > 0 || SOUND_DECISIONS.memoryStudySound) {
+      if (!reduced) sound.play('arrive', { delay: ARM_MS / 1000 });
+      sound.play('brake', { delay: reduced ? 0 : (ARM_MS + ARRIVE_MS) / 1000 });
+    }
     if (reduced) {
       setEngine({ n, status: 'waiting', target: null });
       return;
@@ -196,40 +207,63 @@ export default function StationMaster({ levelConfig, onLevelComplete, visit, chr
       setEngine((e) => (e && e.n === n ? { ...e, status } : e));
     later(() => step('arrive'), ARM_MS);
     later(() => step('waiting'), ARM_MS + ARRIVE_MS);
-  }, [later, reduced]);
+  }, [later, reduced, sound]);
 
   // Study opens only once every sprite is decoded: a decode inside the window shortens it.
   useEffect(() => {
     if (!imagesReady || phase !== 'study') return;
+    sound.play('study');
     return later(() => {
+      sound.play('shutter');
       setPhase('hold');
       bringIn(0);
       later(() => setPhase('dispatch'), params.retentionHoldMs);
     }, studyMs);
-  }, [imagesReady, phase, later, bringIn, studyMs, params.retentionHoldMs]);
+  }, [imagesReady, phase, later, bringIn, studyMs, params.retentionHoldMs, sound]);
 
   const finish = useCallback(() => {
     rememberColours(visit?.id, setup.stationColours);
+    sound.play('home');
+    sound.play(stationMasterOutcome(roundMetrics(roundRef.current)), { delay: END_SOUND_S });
     setEngine(null);
     setPhase('roundEnd');
-  }, [visit?.id, setup.stationColours]);
+  }, [visit?.id, setup.stationColours, sound]);
+
+  // "Your turn": the taps have opened, at the start and after a wrong station.
+  const yourTurn = phase === 'dispatch' && engine?.status === 'waiting' && !round.busy;
+  useEffect(() => {
+    if (yourTurn) sound.play('whistle');
+  }, [yourTurn, sound]);
 
   function handleTap(position: number) {
-    if (paused || phase !== 'dispatch' || engine?.status !== 'waiting') return;
+    if (paused || phase === 'roundEnd') return;
+    if (phase !== 'dispatch' || engine?.status !== 'waiting') {
+      sound.play('dull');
+      return;
+    }
     const before = roundRef.current;
     const { state: next, result } = tap(before, position);
-    if (result === 'ignored') return;
+    if (result === 'ignored') {
+      sound.play('dull');
+      return;
+    }
 
     const colour = before.setup.trainOrder[before.current];
     const n = engine.n;
     const run = reduced ? JUMP_MS : RUN_MS;
     setRound(next);
+    sound.play('tap');
+    sound.play('lever', { delay: 0.12 });
+    if (!reduced) sound.play('run', { delay: 0.12 });
     setSignalGreen(true);
     setEngine({ n, status: 'run', target: position });
 
     later(() => {
       setFlash({ station: position, kind: result });
       setCard({ kind: result, colour });
+      // By train, so the chime climbs through the round.
+      sound.play(result === 'correct' ? 'chime' : 'wrong', { n: n + 1 });
+      if (result === 'correct' && !reduced) sound.play('into');
       if (result === 'correct') setEngine((e) => (e ? { ...e, status: 'into' } : e));
     }, run);
 
@@ -237,6 +271,7 @@ export default function StationMaster({ levelConfig, onLevelComplete, visit, chr
       later(() => {
         setFlash(null);
         setCard(null);
+        sound.play('lever', { k: 0.5 });
         setSignalGreen(false);
         const settled = settle(roundRef.current);
         setRound(settled);
@@ -250,9 +285,11 @@ export default function StationMaster({ levelConfig, onLevelComplete, visit, chr
     later(() => {
       setFlash(null);
       setCard(null);
+      if (!reduced) sound.play('back');
       setEngine((e) => (e ? { ...e, status: 'back' } : e));
     }, run + FEEDBACK_MS);
     later(() => {
+      sound.play('lever', { k: 0.5 });
       setSignalGreen(false);
       setRound(settle(roundRef.current));
       setEngine((e) => (e ? { ...e, status: 'waiting' } : e));
@@ -262,6 +299,7 @@ export default function StationMaster({ levelConfig, onLevelComplete, visit, chr
   function commit() {
     if (committedRef.current) return;
     committedRef.current = true;
+    uiPress();
     const metrics = roundMetrics(roundRef.current);
     const outcome = stationMasterOutcome(metrics);
     onLevelComplete({
@@ -355,7 +393,7 @@ export default function StationMaster({ levelConfig, onLevelComplete, visit, chr
           backLabel={t('btn.exit', 'Exit')}
           soundLabel={t('sm.sound', 'Sound')}
           onBack={() => chrome?.requestExit()}
-          onToggleSound={() => updateSetting('soundEnabled', !soundOn)}
+          onToggleSound={toggleSound}
         />
 
         {!imagesReady ? (

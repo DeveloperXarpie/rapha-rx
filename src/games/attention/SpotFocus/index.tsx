@@ -12,6 +12,10 @@ import {
 import { COLOURS, DISPLAY_FONT } from './palette';
 import { Grid } from './Grid';
 import { Scene } from './Scene';
+import { SPOT_SOUNDS } from './sound';
+import { SOUND_DECISIONS } from '../../../lib/audio/decisions';
+import { useGameSound } from '../../../lib/audio/useGameSound';
+import { uiPress } from '../../../lib/audio/uiSound';
 import { completionTone, GIVE_UP_DELAY_S } from './timing';
 import { spotFocusOutcome, type RoundOutcome } from '../../../lib/roundOutcome';
 
@@ -49,8 +53,13 @@ const MIN_BOARD_W = 180;
  */
 type Phase = 'find_differences' | 'completion';
 
+/** The wait before the completion card: after the last find, and after the reveal. */
+const FOUND_MS = 700;
+const REVEAL_MS = 1500;
+
 export default function SpotFocus({ levelConfig, onLevelComplete, generatedContent }: Props) {
   const { t } = useTranslation();
+  const sound = useGameSound(SPOT_SOUNDS);
   const { currentPhase, advance } = useGamePhase<Phase>([
     'find_differences',
     'completion',
@@ -92,9 +101,13 @@ export default function SpotFocus({ levelConfig, onLevelComplete, generatedConte
   const startedAt = useRef(0);
   useEffect(() => {
     startedAt.current = Date.now();
-    const id = window.setTimeout(() => setGiveUpShown(true), GIVE_UP_DELAY_S * 1000);
+    sound.play('open');
+    const id = window.setTimeout(() => {
+      setGiveUpShown(true);
+      if (!endedRef.current) sound.play('giveUpReady');
+    }, GIVE_UP_DELAY_S * 1000);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [sound]);
 
   const total = scene.differenceCount;
   const gridRows = scene.originalRows.length;
@@ -127,6 +140,12 @@ export default function SpotFocus({ levelConfig, onLevelComplete, generatedConte
     return Math.max(MIN_BOARD_W, Math.round(Math.min(panel * 2 + PANEL_GAP, box.width)));
   }, [box, gridRows, gridCols]);
 
+  /** The completion card's sound follows what the card says, and starts as it opens. */
+  function playEnd(result: RoundOutcome, foundCount: number, afterMs: number) {
+    const celebrate = completionTone({ found: foundCount, total, outcome: result }) === 'celebrate';
+    sound.play(celebrate ? 'clear' : result === 'fail' ? 'fail' : 'hold', { delay: afterMs / 1000 });
+  }
+
   function handleTap(row: number, col: number) {
     if (endedRef.current) return;
     const key = `${row}-${col}`;
@@ -134,17 +153,25 @@ export default function SpotFocus({ levelConfig, onLevelComplete, generatedConte
 
     if (!cell.isDifference) {
       falseTapsRef.current++;
+      if (SOUND_DECISIONS.spotFocusWrongTap) sound.play('missTap');
       return;
     }
-    if (foundRef.current.has(key)) return;
+    if (foundRef.current.has(key)) {
+      if (SOUND_DECISIONS.spotFocusWrongTap) sound.play('missTap');
+      return;
+    }
 
     foundRef.current = new Set(foundRef.current).add(key);
     findTimesRef.current.push(Date.now() - startedAt.current);
     setFound(foundRef.current);
+    sound.play('found', { n: foundRef.current.size });
     if (foundRef.current.size === total) {
       endedRef.current = true;
-      setOutcome(spotFocusOutcome({ found: total, total, falseTaps: falseTapsRef.current, gaveUp: false }));
-      window.setTimeout(advance, 700);
+      const result = spotFocusOutcome({ found: total, total, falseTaps: falseTapsRef.current, gaveUp: false });
+      setOutcome(result);
+      sound.play('allFound');
+      playEnd(result, total, FOUND_MS);
+      window.setTimeout(advance, FOUND_MS);
     }
   }
 
@@ -153,18 +180,23 @@ export default function SpotFocus({ levelConfig, onLevelComplete, generatedConte
     if (endedRef.current) return;
     endedRef.current = true;
     gaveUpRef.current = true;
+    uiPress();
     const missing = new Set<string>();
     scene.modifiedRows.forEach((row, r) => row.forEach((cell, c) => {
       if (cell.isDifference && !foundRef.current.has(`${r}-${c}`)) missing.add(`${r}-${c}`);
     }));
     setRevealed(missing);
-    setOutcome(spotFocusOutcome({
+    const result = spotFocusOutcome({
       found: foundRef.current.size, total, falseTaps: falseTapsRef.current, gaveUp: true,
-    }));
-    window.setTimeout(advance, 1500);
+    });
+    setOutcome(result);
+    [...missing].forEach((_, i) => sound.play('reveal', { delay: 0.2 + i * 0.15, n: i + 1 }));
+    playEnd(result, foundRef.current.size, REVEAL_MS);
+    window.setTimeout(advance, REVEAL_MS);
   }
 
   function handleComplete() {
+    uiPress();
     onLevelComplete({
       levelId: levelConfig.id,
       durationSeconds: Math.floor((Date.now() - startedAt.current) / 1000),
@@ -284,13 +316,19 @@ export default function SpotFocus({ levelConfig, onLevelComplete, generatedConte
         className="flex w-full min-h-0 flex-none gap-3 md:gap-4"
         style={{ maxWidth: boardWidth }}
       >
-        <Grid
-          rows={scene.originalRows}
-          tone="blue"
-          label={t('spot-focus.label.original', 'Original')}
-          interactive={false}
-          found={new Set()}
-        />
+        {/* The left picture's cards are disabled, so the panel answers a tap meant for them. */}
+        <div
+          className="flex min-w-0 flex-1 [&_button]:pointer-events-none"
+          onPointerDown={() => { if (playing) sound.play('otherPicture'); }}
+        >
+          <Grid
+            rows={scene.originalRows}
+            tone="blue"
+            label={t('spot-focus.label.original', 'Original')}
+            interactive={false}
+            found={new Set()}
+          />
+        </div>
         <Grid
           rows={scene.modifiedRows}
           tone="red"

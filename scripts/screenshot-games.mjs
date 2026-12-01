@@ -328,24 +328,24 @@ const GAMES = [
   {
     id: 'clear-the-way', name: 'Free Me', domain: 'Planning', skills: 'Planning, Problem-solving',
     fantasy: 'A sliding-block puzzle: slide the obstacles aside to free the fish.',
-    board: { slug: 'ctw-t1', caption: 'Tier 1', run: (p) => open(p, 'clear-the-way', 1) },
+    board: { slug: 'ctw-t1', caption: 'Level 1', run: (p) => open(p, 'clear-the-way', 1) },
     dials: [
       {
         name: 'Board size', range: '4 × 4 → 6 × 6',
         feel: 'More moves available each turn. 6 × 6 is the largest that fits a phone.',
         shots: [
-          { ref: 'ctw-t1', caption: 'Tier 1 (level 1): 4 × 4' },
-          { slug: 'ctw-t2', caption: 'Tier 2 (level 3): 5 × 5', run: (p) => open(p, 'clear-the-way', 3) },
-          { slug: 'ctw-t3', caption: 'Tier 3 (level 5): 6 × 6', run: (p) => open(p, 'clear-the-way', 5) },
+          { ref: 'ctw-t1', caption: 'Level 1: 4 × 4 or 5 × 5' },
+          { slug: 'ctw-t2', caption: 'Level 8: 5 × 5', run: (p) => open(p, 'clear-the-way', 8) },
+          { slug: 'ctw-t3', caption: 'Level 13: 6 × 6', run: (p) => open(p, 'clear-the-way', 13) },
         ],
       },
       {
         name: 'Fewest moves and moves before the fish can move', range: '2 → 15-16; 1 → 10+',
         feel: 'How far ahead you must think, and how long a chain you untangle before you see progress.',
         shots: [
-          { ref: 'ctw-t1', caption: 'Tier 1: 2-3 moves' },
-          { slug: 'ctw-t4', caption: 'Tier 4 (level 7)', run: (p) => open(p, 'clear-the-way', 7) },
-          { slug: 'ctw-t5', caption: 'Tier 5 (level 10): 10-13 moves', run: (p) => open(p, 'clear-the-way', 10) },
+          { ref: 'ctw-t1', caption: 'Level 1: 2 moves' },
+          { slug: 'ctw-t4', caption: 'Level 20: 10 moves', run: (p) => open(p, 'clear-the-way', 20) },
+          { slug: 'ctw-t5', caption: 'Level 30: 16 moves', run: (p) => open(p, 'clear-the-way', 30) },
         ],
       },
       {

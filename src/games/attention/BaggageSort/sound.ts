@@ -1,5 +1,7 @@
-import { createEngine, type AudioEngine } from '../../../lib/audio/engine';
+import { murmur, rumble } from '../../../lib/audio/ambience';
+import type { AudioEngine } from '../../../lib/audio/engine';
 import { createLounge } from '../../../lib/audio/lounge';
+import { createSoundCore, type SoundHooks } from '../../../lib/audio/soundCore';
 import { bell, noiseBurst, tone } from '../../../lib/audio/voices';
 import type { Size } from './geometry';
 
@@ -29,35 +31,6 @@ export interface BaggageSound {
 const LEVEL = { amb: 0.5, fx: 0.8, mus: 0.5 };
 const PENT = [523.25, 587.33, 659.25, 783.99, 880];
 
-interface Hooks {
-  /** Null where the browser has no Web Audio. */
-  createContext: () => AudioContext | null;
-  /** Calls back on every touch, down and up, until the returned function cancels it. */
-  onTouch: (fn: () => void) => () => void;
-}
-
-const BROWSER: Hooks = {
-  createContext: () => {
-    const w = window as typeof window & { webkitAudioContext?: typeof AudioContext };
-    const AC = w.AudioContext ?? w.webkitAudioContext;
-    return AC ? new AC() : null;
-  },
-  onTouch: (fn) => {
-    // A finger going down does not count as the user's say-so for audio; lifting it does.
-    const types = ['pointerdown', 'pointerup', 'touchend'];
-    types.forEach((type) => window.addEventListener(type, fn, true));
-    return () => types.forEach((type) => window.removeEventListener(type, fn, true));
-  },
-};
-
-interface Running {
-  ctx: AudioContext;
-  e: AudioEngine;
-  motorGain: GainNode;
-  motorOscs: { o: OscillatorNode; base: number }[];
-  stops: (() => void)[];
-}
-
 /** The three-note airport announcement chime, far away in a big hall. */
 function paChime(e: AudioEngine, at: number): void {
   const g = e.ctx.createGain();
@@ -69,67 +42,30 @@ function paChime(e: AudioEngine, at: number): void {
 
 /** Hall rumble, crowd murmur and the airport chime. Returns what stops its timers. */
 function startAmbience(e: AudioEngine): () => void {
-  const { ctx } = e;
-  const { amb } = e.buses;
-
-  const hall = ctx.createBufferSource();
-  hall.buffer = e.noise.brown;
-  hall.loop = true;
-  const lp = ctx.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.value = 220;
-  const hallGain = ctx.createGain();
-  hallGain.gain.value = 0.1;
-  hall.connect(lp);
-  lp.connect(hallGain);
-  hallGain.connect(amb);
-  hall.start();
-
-  // Noise through moving voice-like bands.
-  const babble = ctx.createBufferSource();
-  babble.buffer = e.noise.white;
-  babble.loop = true;
-  const crowd = ctx.createGain();
-  crowd.gain.value = 0.1;
-  crowd.connect(amb);
-  e.reverbSend(crowd, 0.08);
-  const bands = [450, 950, 1650].map((hz) => {
-    const f = ctx.createBiquadFilter();
-    f.type = 'bandpass';
-    f.frequency.value = hz;
-    f.Q.value = 5;
-    const g = ctx.createGain();
-    g.gain.value = 0.3;
-    babble.connect(f);
-    f.connect(g);
-    g.connect(crowd);
-    return { f, g, hz };
-  });
-  babble.start();
-  const babbleTimer = setInterval(() => {
-    const t = ctx.currentTime;
-    for (const b of bands) {
-      b.g.gain.setTargetAtTime(Math.pow(Math.random(), 2) * 0.8, t, 0.07);
-      b.f.frequency.setTargetAtTime(b.hz * (0.85 + Math.random() * 0.3), t, 0.1);
-    }
-  }, 130);
+  rumble(e);
+  const stopMurmur = murmur(e);
 
   let chimeTimer: ReturnType<typeof setTimeout>;
   const scheduleChime = (ms: number) => {
     chimeTimer = setTimeout(() => {
-      if (ctx.state === 'running') paChime(e, ctx.currentTime);
+      if (e.ctx.state === 'running') paChime(e, e.ctx.currentTime);
       scheduleChime(26000 + Math.random() * 20000);
     }, ms);
   };
   scheduleChime(7000);
 
   return () => {
-    clearInterval(babbleTimer);
+    stopMurmur();
     clearTimeout(chimeTimer);
   };
 }
 
-function startMotor(e: AudioEngine): Pick<Running, 'motorGain' | 'motorOscs'> {
+interface Motor {
+  motorGain: GainNode;
+  motorOscs: { o: OscillatorNode; base: number }[];
+}
+
+function startMotor(e: AudioEngine): Motor {
   const { ctx } = e;
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
@@ -153,71 +89,29 @@ function startMotor(e: AudioEngine): Pick<Running, 'motorGain' | 'motorOscs'> {
   return { motorGain, motorOscs };
 }
 
-export function createBaggageSound(hooks: Hooks = BROWSER): BaggageSound {
-  let run: Running | null = null;
-  let enabled = true;
-  let paused = false;
-
-  /** Runs an effect now, if the sound is going and the board is not paused. */
-  const fx = (f: (e: AudioEngine, t: number, out: GainNode) => void) => {
-    if (run && !paused) f(run.e, run.ctx.currentTime, run.e.buses.fx);
-  };
-  const applyPause = () => {
-    if (!run) return;
-    void (paused ? run.ctx.suspend() : run.ctx.resume()).catch(() => undefined);
-  };
+export function createBaggageSound(hooks?: SoundHooks): BaggageSound {
+  let motor: Motor | null = null;
+  const core = createSoundCore(LEVEL, (e) => {
+    const stopAmbience = startAmbience(e);
+    const lounge = createLounge(e);
+    lounge.start();
+    motor = startMotor(e);
+    return [stopAmbience, () => lounge.stop(), () => { motor = null; }];
+  }, hooks);
+  const { fx } = core;
 
   const sound: BaggageSound = {
-    start() {
-      if (run) return;
-      const ctx = hooks.createContext();
-      if (!ctx) return;
-      const e = createEngine(ctx);
-      e.master.gain.value = enabled ? 1 : 0;
-      e.buses.amb.gain.value = LEVEL.amb;
-      e.buses.mus.gain.value = LEVEL.mus;
-      e.buses.fx.gain.value = LEVEL.fx;
-      const stopAmbience = startAmbience(e);
-      const lounge = createLounge(e);
-      lounge.start();
-      run = { ctx, e, ...startMotor(e), stops: [stopAmbience, () => lounge.stop()] };
-      if (ctx.state === 'suspended') {
-        // Blocked until a touch. A touch can be refused, so keep asking until it plays.
-        const cancel = hooks.onTouch(() => {
-          if (ctx.state === 'running') cancel();
-          else if (!paused) applyPause();
-        });
-        run.stops.push(cancel);
-      } else if (paused) {
-        applyPause();
-      }
-    },
-    pause(on) {
-      if (paused === on) return;
-      paused = on;
-      applyPause();
-    },
-    setEnabled(on) {
-      enabled = on;
-      if (run) run.e.master.gain.setTargetAtTime(on ? 1 : 0, run.ctx.currentTime, 0.05);
-    },
-    stop() {
-      if (!run) return;
-      const { ctx, e, stops } = run;
-      run = null;
-      stops.forEach((s) => s());
-      for (const g of [e.master, e.echo, ...Object.values(e.buses)]) {
-        g.gain.cancelScheduledValues(ctx.currentTime);
-        g.gain.setValueAtTime(0, ctx.currentTime);
-      }
-      void ctx.close().catch(() => undefined);
-    },
+    start: core.start,
+    pause: core.pause,
+    setEnabled: core.setEnabled,
+    stop: core.stop,
 
     motor(running, speed) {
-      if (!run) return;
-      const t = run.ctx.currentTime;
-      run.motorGain.gain.setTargetAtTime(running ? 0.05 + (speed / 200) * 0.05 : 0, t, 0.25);
-      for (const m of run.motorOscs) m.o.frequency.setTargetAtTime(m.base * (0.75 + speed / 250), t, 0.3);
+      const e = core.engine();
+      if (!e || !motor) return;
+      const t = e.ctx.currentTime;
+      motor.motorGain.gain.setTargetAtTime(running ? 0.05 + (speed / 200) * 0.05 : 0, t, 0.25);
+      for (const m of motor.motorOscs) m.o.frequency.setTargetAtTime(m.base * (0.75 + speed / 250), t, 0.3);
     },
     tick: () => fx((e, t, out) => {
       noiseBurst(e, out, t, 0.03, 'bandpass', 1500, 3, 0.05);

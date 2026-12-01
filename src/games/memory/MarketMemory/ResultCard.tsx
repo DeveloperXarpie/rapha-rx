@@ -2,10 +2,8 @@ import { BY_ID } from './items';
 import { COLOURS } from './palette';
 import Product from './Product';
 import type { ResultRow, RowStatus } from './round';
-import { EASE_SETTLE } from './styles';
+import { BADGE_STAGGER_MS, EASE_SETTLE } from './styles';
 
-/** Stagger between consecutive badges landing, so the card reads as a check-through. */
-const BADGE_STAGGER_MS = 60;
 const TILE = 118;
 
 interface Labels {

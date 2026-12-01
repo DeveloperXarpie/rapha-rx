@@ -1,7 +1,7 @@
 {
   "name": "brain-training-app",
   "private": true,
-  "version": "1.44.0",
+  "version": "1.46.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,10 @@
     "smoke:portrait": "node scripts/portrait-smoke.mjs",
     "shots": "node scripts/screenshot-flow.mjs docs/flow-screens",
     "ladders:import": "tsx scripts/ladders-sheet.ts import",
-    "ladders:export": "tsx scripts/ladders-sheet.ts export"
+    "ladders:export": "tsx scripts/ladders-sheet.ts export",
+    "freeme:assets": "node scripts/slice-free-me-assets.mjs",
+    "freeme:bank": "tsx scripts/free-me-bank.ts",
+    "freeme:check": "node scripts/free-me-check.mjs"
   },
   "dependencies": {
     "@amplitude/analytics-browser": "^2.36.2",

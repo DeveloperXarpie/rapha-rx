@@ -14,7 +14,6 @@ import {
  */
 const BASIC: LevelDef = {
   id: 'test-basic',
-  tier: 1,
   cols: 4,
   rows: 4,
   exit: { side: 'right', index: 1 },

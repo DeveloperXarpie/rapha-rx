@@ -1,40 +1,31 @@
-import { levelsForTier } from '../../games/executive/ClearTheWay/levels';
-import type { LevelDef } from '../../games/executive/ClearTheWay/model';
+import { puzzlesFor, type Puzzle } from '../../games/executive/ClearTheWay/bank';
+import type { ExitSide, LevelDef } from '../../games/executive/ClearTheWay/model';
+import { orient } from '../../games/executive/ClearTheWay/orient';
+import { dealSide, markPlayed, pickPuzzle } from '../../games/executive/ClearTheWay/pick';
+import { puzzleHistory, savePuzzleHistory } from '../puzzleHistory';
 
 export interface GeneratedClearTheWayContent {
   level: LevelDef;
+  puzzle: Puzzle;
+  side: ExitSide;
+  /** Exit sides left to deal after this round. */
+  bag: ExitSide[];
 }
 
 /**
- * Ids of the last few puzzles handed out, so a resident is not given the same board
- * twice running. Module scope rather than Dexie: it only has to hold for the length of
- * a session, and a page reload starting fresh is harmless.
+ * Chooses a round without recording it: this runs during render, which React may repeat
+ * or throw away. `recordClearTheWayRound` records it once the board is really up.
  */
-const RECENT_LIMIT = 4;
-const recent: string[] = [];
-
-/**
- * The shelf a tier offers is smaller than the recent buffer is deep, so "unplayed
- * recently" runs out quickly. When it does, the constraint is relaxed one step at a time
- * rather than dropped: never the same board twice running is the part worth keeping, and
- * the tier is never traded away for novelty - being at the right difficulty matters more
- * than never seeing a board twice.
- */
-function poolFor(shelf: LevelDef[]): LevelDef[] {
-  const unseen = shelf.filter((level) => !recent.includes(level.id));
-  if (unseen.length > 0) return unseen;
-
-  const last = recent[recent.length - 1];
-  const notLast = shelf.filter((level) => level.id !== last);
-  return notLast.length > 0 ? notLast : shelf;
+export function generateClearTheWayContent(level: number): GeneratedClearTheWayContent {
+  const history = puzzleHistory();
+  const puzzle = pickPuzzle(puzzlesFor(level), history);
+  const { side, bag } = dealSide(history);
+  return { level: orient(puzzle, side, Math.random() < 0.5), puzzle, side, bag };
 }
 
-export function generateClearTheWayContent(params: { tier: number }): GeneratedClearTheWayContent {
-  const pool = poolFor(levelsForTier(params.tier));
-  const level = pool[Math.floor(Math.random() * pool.length)];
-
-  recent.push(level.id);
-  while (recent.length > RECENT_LIMIT) recent.shift();
-
-  return { level };
+export function recordClearTheWayRound(userId: string, round: GeneratedClearTheWayContent): void {
+  const history = puzzleHistory();
+  // An effect can run twice for one round; the second run finds it is already the last one.
+  if (history.seq > 0 && history.played[round.puzzle.id] === history.seq) return;
+  savePuzzleHistory(userId, markPlayed(history, round.puzzle, round.side, round.bag));
 }

@@ -1,4 +1,5 @@
 import Dexie from 'dexie';
+import type { PuzzleHistory } from '../games/executive/ClearTheWay/pick';
 import type { Table } from 'dexie';
 import type { Language, DifficultyLevel } from '../styles/tokens';
 
@@ -148,6 +149,7 @@ class BrainTrainingDB extends Dexie {
   pendingEvents!: Table<PendingEvent, number>;
   roundLog!: Table<RoundRecord, number>;
   ppEngine!: Table<PpEngineRow, string>;
+  puzzleHistory!: Table<PuzzleHistory & { userId: string }, string>;
   ppPairHistory!: Table<PpPairHistoryRow, string>;
 
   constructor() {
@@ -185,6 +187,8 @@ class BrainTrainingDB extends Dexie {
       ppPairHistory: 'key, userId',
       roundLog: '++id, userId, [userId+date+category], [userId+category+date]',
     });
+    // Free Me: the puzzles a resident has played (src/lib/puzzleHistory.ts). Stores not named keep.
+    this.version(5).stores({ puzzleHistory: 'userId' });
   }
 }
 

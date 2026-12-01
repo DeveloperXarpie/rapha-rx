@@ -64,6 +64,12 @@ export const KEYFRAMES = `
 }
 `;
 
+/**
+ * Stagger between consecutive result badges, so the card reads as a check-through. Slow
+ * enough that the badges' notes are heard apart.
+ */
+export const BADGE_STAGGER_MS = 160;
+
 export const EASE_SETTLE = 'cubic-bezier(.22,.61,.36,1)';
 
 /**

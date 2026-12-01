@@ -169,6 +169,7 @@ export function createSim(
       lapped = [...lapped, b.index];
     } else if (r.result === 'lost') {
       b.state = reduced ? 'gone' : 'lost';
+      if (reduced) ev.thud(b.size, 0.4, true);
       b.body = launch(b.body, CART.x + 20, CART.y, LOST_FALL_S);
       b.t = LOST_FALL_S;
     }
@@ -191,6 +192,7 @@ export function createSim(
       b.state = 'belt';
       b.scale = 1;
       b.body = { ...b.body, x: tx, y: BELT_Y, vx: 0, vy: 0 };
+      ev.whoosh();
       return;
     }
     const t = clamp(0.3 + Math.abs(b.body.y - BELT_Y) / 1800, 0.3, 0.7);
@@ -206,6 +208,7 @@ export function createSim(
       b.state = 'lane';
       b.scale = LANE_SCALE;
       b.body = { ...b.body, x: laneX(lane, ty), y: ty, vx: 0, vy: 0 };
+      ev.thud(b.size, 0.55, true);
     } else {
       fly(b, laneX(lane, ty), ty, 0.32, 'enter');
     }

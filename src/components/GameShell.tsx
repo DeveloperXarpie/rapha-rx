@@ -8,6 +8,10 @@ import { recordLastLevel } from '../lib/lastLevel';
 import { rotateGateShown, subscribeRotateGate } from '../lib/rotateGate';
 import { getGame } from '../lib/gameCatalog';
 import { UI_CLOSE_X } from '../lib/uiKit';
+import { BoardPaused } from '../lib/boardPaused';
+import { LeaveOutcome } from '../lib/leaveOutcome';
+import { uiPress } from '../lib/audio/uiSound';
+import SoundButton from './chrome/SoundButton';
 import { useAppStore } from '../store';
 import { shouldCompleteCategory } from '../lib/sessionLedger';
 import { shouldAdjustDifficulty, type RoundOutcome } from '../lib/roundOutcome';
@@ -132,6 +136,12 @@ function useBoardAnchor(enabled: boolean, gameId: string): [(el: HTMLDivElement 
  */
 const OWN_CHROME_GAMES = new Set(['train-yard', 'baggage-sort']);
 
+/**
+ * Games with sound and no button of their own for it. Free Me has sound too, but its board
+ * reaches the corner the button takes, so its button is in its own row of controls.
+ */
+const SOUND_BUTTON_GAMES = new Set(['market-memory', 'spot-focus', 'serve-guests']);
+
 function subscribeVisibility(onChange: () => void) {
   document.addEventListener('visibilitychange', onChange);
   return () => document.removeEventListener('visibilitychange', onChange);
@@ -191,6 +201,7 @@ export default function GameShell({
   // nine are left exactly as they were.
   const isRotationGame = getGame(gameId)?.marquee === true;
   const ownChrome = OWN_CHROME_GAMES.has(gameId);
+  const paused = showExitConfirm || hidden || rotated;
   const [playBoxRef, anchor] = useBoardAnchor(isRotationGame, gameId);
 
   const levelLabel = ladderLevel !== undefined
@@ -358,10 +369,22 @@ export default function GameShell({
   }
 
   function handleExit() {
+    uiPress();
     setShowExitConfirm(true);
   }
 
+  const leaveOutcome = useRef<RoundOutcome | null>(null);
+  const reportLeave = useCallback((o: RoundOutcome) => { leaveOutcome.current = o; }, []);
+
   function confirmExit() {
+    uiPress();
+    // Once a round: finishing one already moved the ladder.
+    const left = leaveOutcome.current;
+    if (left && profile && isLadderGame(gameId) && !completedRef.current
+      && shouldMoveLadder({ debug, secondTrip: false })) {
+      completedRef.current = true;
+      void advanceLadder(profile.userId, gameId, left, ladderLength(gameId));
+    }
     track('session_interrupted', {
       gameId,
       levelId: levelConfig.id,
@@ -402,6 +425,8 @@ export default function GameShell({
          */
         className={`relative flex-1 min-h-0 overflow-hidden flex flex-col ${isRotationGame ? '' : 'p-4'}`}
       >
+        <LeaveOutcome.Provider value={reportLeave}>
+        <BoardPaused.Provider value={paused}>
         {React.Children.map(children, (child) => {
           if (React.isValidElement(child)) {
             return React.cloneElement(child as React.ReactElement<{
@@ -418,12 +443,14 @@ export default function GameShell({
                * behind the dialog, and the round resumes where it was on cancel.
                */
               ...(ownChrome
-                ? { chrome: { requestExit: handleExit, levelLabel, paused: showExitConfirm || hidden || rotated } }
+                ? { chrome: { requestExit: handleExit, levelLabel, paused } }
                 : {}),
             });
           }
           return child;
         })}
+        </BoardPaused.Provider>
+        </LeaveOutcome.Provider>
 
         {/*
           Overlay chrome, declared after the board so it paints above it without a z-index
@@ -457,6 +484,16 @@ export default function GameShell({
           </div>
         )}
 
+        {SOUND_BUTTON_GAMES.has(gameId) && (
+          <SoundButton
+            className="absolute z-20"
+            style={{
+              top: `max(${anchor?.top ?? 0}px, var(--safe-top, 0px))`,
+              left: anchor?.left ?? 0,
+            }}
+          />
+        )}
+
         {!ownChrome && (
           <button
             onClick={handleExit}
@@ -487,7 +524,7 @@ export default function GameShell({
           message={t('game.exit.confirm.message')}
           actions={[
             { label: t('game.exit.confirm.yes'), onClick: confirmExit },
-            { label: t('game.exit.confirm.no'), onClick: () => setShowExitConfirm(false), variant: 'secondary' },
+            { label: t('game.exit.confirm.no'), onClick: () => { uiPress(); setShowExitConfirm(false); }, variant: 'secondary' },
           ]}
         />
       )}
