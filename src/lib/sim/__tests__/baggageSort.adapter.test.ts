@@ -81,3 +81,16 @@ describe('Baggage Sort adapter: review fixes', () => {
     expect(x.boardSeconds).toBeGreaterThan((x.metrics.durationSeconds as number) - 0.5 + 0.9);
   });
 });
+
+describe('Baggage Sort adapter: first play', () => {
+  it('a first-timer who misreads the rules does so for the first few bags, not every bag', () => {
+    const base = bot('perfectBot');
+    const unsure: Resident = { ...base, traits: { ...base.traits, firstPlayConfusion: 1 } };
+    const first = { day: 0, minutesIntoDay: 0, recentFails: 0, roundsPlayed: 0 };
+    const rounds = Array.from({ length: 20 }, (_, s) => baggageSortAdapter.playRound(
+      1, BASELINE, playerFor(unsure, first, fork(s, 'p')), fork(s, 'g'), { idlePauseMs: BASELINE.idlePauseMs },
+    ));
+    const lostOnLives = rounds.filter((x) => (x.metrics as { endedOnLives: boolean }).endedOnLives).length;
+    expect(lostOnLives).toBeLessThanOrEqual(6);
+  });
+});

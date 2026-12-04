@@ -16,6 +16,8 @@ const NOOP: SimEvents = {
 };
 /** Assumption: how alike the sizes in play look. Two sizes (tiny, large) are far apart. */
 const SIZE_LIKENESS: Record<2 | 3 | 4, number> = { 2: 0.2, 3: 0.6, 4: 1 };
+/** Assumption: a first-timer who misreads the rules guesses lanes for this many bags, then gets it. */
+const CONFUSED_BAGS = 3;
 /** Finger height for a drop, well inside the lanes. */
 const DROP_Y = LANE_TOP + 150;
 
@@ -39,9 +41,11 @@ export const baggageSortAdapter: GameAdapter = {
     const pWrong = Math.min(0.9,
       (t.similarityConfusion * SIZE_LIKENESS[params.sizes] * (1 + 0.15 * (params.colours - 2))) / p.sharpness);
 
+    // First-play confusion is decided once per round, like the other games.
+    let confusedBags = p.confused() ? CONFUSED_BAGS : 0;
     /** The lane this resident believes a bag belongs in. */
     const believedLane = (size: Size): Size => {
-      if (p.confused()) return inPlay[Math.floor(rng() * inPlay.length)];
+      if (confusedBags > 0) { confusedBags--; return inPlay[Math.floor(rng() * inPlay.length)]; }
       if (!p.chance(pWrong)) return size;
       const i = inPlay.indexOf(size);
       const near = [inPlay[i - 1], inPlay[i + 1]].filter((x): x is Size => x !== undefined);

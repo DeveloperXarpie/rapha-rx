@@ -1,0 +1,1 @@
+{ "name": "two-up-warm-carry", "rule": "twoUpWarm", "startLevel": "yesterdayMinus", "startLevelDrop": 2 }

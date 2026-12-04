@@ -17,6 +17,8 @@ npm run freeme:bank     # rebuild Free Me's 1,200 puzzles (about 10 min), then r
 npm run freeme:check    # re-solve every puzzle in the bank (npm test only samples them)
 npm run freeme:assets   # cut Free Me's six art styles from assets-src/FreeMe_Assets_01
 npm run ladders:export  # rebuild the sheet's ladder tabs from the app
+npm run sim -- --variant docs/sim/variants/<name>.json [--compare <json>]  # resident simulator report (about 2 min)
+npm run sim:rules       # movement-rule tables (no game, no residents)
 ```
 
 `npm test` runs the vitest suite (`vitest run`). It uses the **node** environment
@@ -133,6 +135,18 @@ event or property goes in `events.ts` and in `docs/2026-12-03_tracking-plan.md` 
 two together). Test profiles (five taps on the Splash version label) tag their play, and only they
 get the level jumper and the day shortcuts in a live build. Design:
 `docs/superpowers/specs/2026-12-02-round-data-outbox-design.md`.
+
+### Resident simulator (`src/lib/sim/`, since v1.48.0)
+Synthetic residents (Typical and MCI profiles, plus a perfect and a weak bot) play the six daily
+games headlessly through the games' own logic modules, the ladders, the movement rule and the
+10-minute ledger, and `npm run sim` writes a balance report to `docs/sim/<date>_<variant>/`.
+**The app is never changed for the simulator** (owner rule): rules that live only in a game's
+screen are copied into `src/lib/sim/rules/`, and `__tests__/drift.test.ts` fails when the screen
+changes (copied constants by value, copied code by a hash of its source region). When it fails,
+re-check the named sim file and update it and the hash. Every resident trait in `profiles.ts` is an
+assumption until the pilot calibrates it; a report flag is "structural" only when the perfect bot
+breaks it too. "What if" changes (movement rule, start level, idle pause, ladder overrides) are
+variant JSON files, never app edits. Spec: `docs/superpowers/specs/2026-12-04-resident-simulator-design.md`.
 
 ### Dynamic difficulty (`src/lib/dynamicDifficulty.ts`)
 Each game has a `DifficultyState` record (score 0.0–1.0) per user per day. `getTodayDifficulty()` seeds from yesterday's peak × 0.8 warmup factor. `adjustDifficulty()` promotes (+0.05 × performance multiplier) or demotes (−0.08) after each round. `GameShell` calls this on every `onLevelComplete`. Game-specific `computePerformanceRatio()` is in `src/components/GameShell.tsx` — add a case there whenever a new game is added.

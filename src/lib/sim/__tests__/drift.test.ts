@@ -5,6 +5,9 @@ import { describe, expect, it } from 'vitest';
 import * as baggage from '../rules/baggageSort';
 import * as freeMe from '../rules/freeMe';
 import * as tiffin from '../rules/serveGuests';
+import * as station from '../rules/stationMaster';
+import * as market from '../rules/marketMemory';
+import * as spot from '../rules/spotFocus';
 
 /**
  * The simulator copies a few rules that live only in game screens (it never changes the
@@ -52,6 +55,43 @@ describe('drift: Tiffin Time screen rules (src/lib/sim/rules/serveGuests.ts)', (
 
   it.each(tiffin.REGIONS.map((r) => [r.from, r] as const))('the screen code from "%s" is unchanged', (_, r) => {
     expect(regionHash(tiffin.SOURCE, r.from, r.to), 'Tiffin screen changed: re-check src/lib/sim/rules/serveGuests.ts, then update the hash')
+      .toBe(r.hash);
+  });
+});
+
+describe('drift: Station Master screen rules (src/lib/sim/rules/stationMaster.ts)', () => {
+  it.each(['ARM_MS', 'ARRIVE_MS', 'RUN_MS', 'FEEDBACK_MS', 'BACK_MS', 'END_SOUND_S'] as const)('%s matches the screen', (name) => {
+    expect(constantIn(station.SOURCE, name)).toBe(station[name]);
+  });
+
+  it.each(station.REGIONS.map((r) => [r.from, r] as const))('the screen code from "%s" is unchanged', (_, r) => {
+    expect(regionHash(station.SOURCE, r.from, r.to), 'Station Master screen changed: re-check src/lib/sim/rules/stationMaster.ts and adapters/stationMaster.ts, then update the hash')
+      .toBe(r.hash);
+  });
+});
+
+describe('drift: Shopping List screen rules (src/lib/sim/rules/marketMemory.ts)', () => {
+  it.each(['ARM_MS', 'HINT_MS', 'CARD_IN_S'] as const)('%s matches the screen', (name) => {
+    expect(constantIn(market.SOURCE, name)).toBe(market[name]);
+  });
+
+  it('BLIND_MS matches the styles', () => {
+    expect(constantIn(market.STYLES, 'BLIND_MS')).toBe(market.BLIND_MS);
+  });
+
+  it.each(market.REGIONS.map((r) => [r.from, r] as const))('the screen code from "%s" is unchanged', (_, r) => {
+    expect(regionHash(market.SOURCE, r.from, r.to), 'Shopping List screen changed: re-check src/lib/sim/rules/marketMemory.ts and adapters/marketMemory.ts, then update the hash')
+      .toBe(r.hash);
+  });
+});
+
+describe('drift: Spot Focus screen rules (src/lib/sim/rules/spotFocus.ts)', () => {
+  it.each(['FOUND_MS', 'REVEAL_MS'] as const)('%s matches the screen', (name) => {
+    expect(constantIn(spot.SOURCE, name)).toBe(spot[name]);
+  });
+
+  it.each(spot.REGIONS.map((r) => [r.from, r] as const))('the screen code from "%s" is unchanged', (_, r) => {
+    expect(regionHash(spot.SOURCE, r.from, r.to), 'Spot Focus screen changed: re-check src/lib/sim/rules/spotFocus.ts and adapters/spotFocus.ts, then update the hash')
       .toBe(r.hash);
   });
 });

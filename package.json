@@ -1,7 +1,7 @@
 {
   "name": "brain-training-app",
   "private": true,
-  "version": "1.48.0",
+  "version": "1.49.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,7 +16,9 @@
     "ladders:export": "tsx scripts/ladders-sheet.ts export",
     "freeme:assets": "node scripts/slice-free-me-assets.mjs",
     "freeme:bank": "tsx scripts/free-me-bank.ts",
-    "freeme:check": "node scripts/free-me-check.mjs"
+    "freeme:check": "node scripts/free-me-check.mjs",
+    "sim": "tsx scripts/sim.ts",
+    "sim:rules": "tsx scripts/sim-rules.ts"
   },
   "dependencies": {
     "dexie": "^4.3.0",

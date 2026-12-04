@@ -41,3 +41,6 @@ design_handoff_*/
 
 # Raw art drops. The shipped copies live in assets-src/ and public/.
 App flow redesign clarification/
+
+# Resident simulator round/session CSVs: large, and regenerated exactly from the seed (npm run sim)
+docs/sim/**/*.csv

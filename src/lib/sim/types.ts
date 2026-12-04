@@ -38,6 +38,8 @@ export interface RoundContext {
   idlePauseMs: number;
   /** Shopping List visits (second trip). */
   visit?: { id: string; round: number };
+  /** Shopping List second trip: seconds since the first list was studied. */
+  secondTripHeldSeconds?: number;
   /** Free Me's played puzzles, passed in and out, never read from Dexie. */
   freeMeHistory?: unknown;
   /** Test hook: called with the board time of each action. */
