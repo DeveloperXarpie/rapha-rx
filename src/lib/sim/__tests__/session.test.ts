@@ -81,3 +81,16 @@ describe('session runner', () => {
     expect(JSON.stringify([together[1], together[3]])).toBe(JSON.stringify(alone(b)));
   });
 });
+
+describe('session runner: independent dice (review item 1)', () => {
+  it('a change that only touches Memory leaves Attention and Planning identical', () => {
+    const base = { seed: 3, days: 2, residentsPerProfile: 3, variant: BASELINE, profiles: ['typical'] as const, fatigue: false };
+    const a = runCohort(base);
+    const b = runCohort({ ...base, traitScale: { studyMsPerItem: 1.3 } });
+    const other = (c: typeof a) => c.residents.map((x) => x.days.map((d) =>
+      d.categories.filter((k) => k.category !== 'memory').map((k) => k.rounds.map((r) => [r.gameId, r.level, r.outcome, r.boardSeconds]))));
+    expect(JSON.stringify(other(b))).toBe(JSON.stringify(other(a)));
+    const memory = (c: typeof a) => c.residents.map((x) => x.days.map((d) => d.categories[0].rounds.map((r) => r.boardSeconds)));
+    expect(JSON.stringify(memory(b))).not.toBe(JSON.stringify(memory(a)));
+  }, 60_000);
+});

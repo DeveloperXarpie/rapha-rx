@@ -101,9 +101,17 @@ function chooseTile(games: string[], state: ResidentState, rng: Rng): string {
 }
 
 function runCategory(
-  r: Resident, state: ResidentState, v: Variant, rng: Rng, day: number, category: GameCategory,
+  r: Resident, state: ResidentState, v: Variant, seed: number, day: number, category: GameCategory,
   wallBefore: number, opts: RunOptions,
 ): CategoryResult {
+  /*
+   * Independent dice (common random numbers): session decisions have their own stream per
+   * category, and each round's player and game have their own, keyed by where the round
+   * sits. A change in one category, or in how many draws one round makes, never shifts
+   * the dice of another, so a difference between variants comes from the variant.
+   */
+  const rng = fork(seed, `${r.id}:${day}:${category}:session`);
+  const played: Record<string, number> = {};
   const games = dailyGames(category);
   const rule = ruleById(v.rule);
   let game = chooseTile(games, state, rng);
@@ -119,13 +127,15 @@ function runCategory(
   const play = (secondTrip: boolean): SimRoundRecord => {
     const adapter = ADAPTERS[game];
     const pos = state.positions[game];
+    const n = (played[game] = (played[game] ?? 0) + 1);
+    const key = `${r.id}:${day}:${category}:${game}:${n}`;
     const player = playerFor(r, {
       day,
       minutesIntoDay: opts.fatigue === false ? 0 : (wallBefore + wall) / 60,
       recentFails,
       roundsPlayed: state.roundsPlayed[game] ?? 0,
-    }, rng);
-    const round = adapter.playRound(pos.level, v, player, rng, {
+    }, fork(seed, `${key}:player`));
+    const round = adapter.playRound(pos.level, v, player, fork(seed, `${key}:game`), {
       idlePauseMs: v.idlePauseMs,
       visit: { id: visit.id, round: visit.round },
       freeMeHistory: state.freeMeHistory,
@@ -178,7 +188,6 @@ function runCategory(
 
 /** One day: each game starts at the variant's start level; categories in order until done or quit. */
 export function runDay(r: Resident, state: ResidentState, v: Variant, seed: number, day: number, opts: RunOptions = {}): DayResult {
-  const rng = fork(seed, `${r.id}:day:${day}`);
   const rule = ruleById(v.rule);
   for (const category of CATEGORY_ORDER) {
     for (const g of dailyGames(category)) {
@@ -190,7 +199,7 @@ export function runDay(r: Resident, state: ResidentState, v: Variant, seed: numb
   let wall = 0;
   let quit = false;
   for (const category of CATEGORY_ORDER) {
-    const c = runCategory(r, state, v, rng, day, category, wall, opts);
+    const c = runCategory(r, state, v, seed, day, category, wall, opts);
     categories.push(c);
     wall += c.wallSeconds;
     if (c.quit) { quit = true; break; }
