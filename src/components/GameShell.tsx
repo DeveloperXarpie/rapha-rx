@@ -2,13 +2,13 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSessionContext } from '../session/SessionManager';
-import { track } from '../lib/analytics';
 import { adjustDifficulty, scoreLevelLabel, scoreToLevel } from '../lib/dynamicDifficulty';
 import { recordLastLevel } from '../lib/lastLevel';
 import { rotateGateShown, subscribeRotateGate } from '../lib/rotateGate';
 import { getGame } from '../lib/gameCatalog';
 import { UI_CLOSE_X } from '../lib/uiKit';
 import { BoardPaused } from '../lib/boardPaused';
+import { StudyPhase, isIdleSecond } from '../lib/idleClock';
 import { LeaveOutcome } from '../lib/leaveOutcome';
 import { uiPress } from '../lib/audio/uiSound';
 import SoundButton from './chrome/SoundButton';
@@ -18,8 +18,7 @@ import { shouldAdjustDifficulty, type RoundOutcome } from '../lib/roundOutcome';
 import { isLadderGame, ladderLength, LADDER_VERSION } from '../lib/ladders';
 import { shouldMoveLadder } from '../lib/ladders/movement';
 import { advanceLadder } from '../lib/ladders/store';
-import { countsForSession } from '../lib/scoring/roundLog';
-import { addRound } from '../lib/db';
+import { useRoundRecord } from './useRoundRecord';
 import Popup from './chrome/Popup';
 import type { GameVisit, LevelConfig } from '../games/types';
 import { needsSecondTrip, requestSecondTrip } from '../games/memory/MarketMemory/secondTrip';
@@ -148,8 +147,6 @@ function subscribeVisibility(onChange: () => void) {
 }
 const tabHidden = () => document.visibilityState === 'hidden';
 
-/** The wall clock, read outside render; a round's log stamp is taken at its end. */
-const wallClock = () => Date.now();
 
 export default function GameShell({
   gameId,
@@ -178,8 +175,12 @@ export default function GameShell({
   /*
    * The category clock. Only board time counts toward a category's ten minutes
    * (FINAL_SPEC Q2, owner decision 2026-11-18): this shell is mounted only while a
-   * board is on screen, and the clock also stops for the exit dialog, a hidden tab
-   * and a debug probe. Change the rule here.
+   * board is on screen, and the clock also stops for the exit dialog, a hidden tab,
+   * the rotate screen and a debug probe. Change the rule here.
+   *
+   * Idle pause (owner, 2026-12-03, launch plan B8): a second also does not count when
+   * nobody has touched the board for 30 seconds, unless the game is in a study phase
+   * (idleClock.ts).
    *
    * GameShell remounts every round (GameRouter keys it), so each round drops the
    * fraction of a second already counted - up to 1 s per round, accepted.
@@ -188,20 +189,27 @@ export default function GameShell({
    * shell re-renders often, and an unstable dependency would restart the
    * interval before it ever fired.
    */
+  const lastTouchAt = useRef(0);
+  const studying = useRef(false);
+  const reportStudy = useCallback((active: boolean) => { studying.current = active; }, []);
+  useEffect(() => { lastTouchAt.current = Date.now(); }, []);
+  // `paused` is the board's own pause (exit dialog, hidden tab, rotate screen), so the
+  // clock and the round record stop together.
+  const paused = showExitConfirm || hidden || rotated;
   useEffect(() => {
-    if (debug || showExitConfirm) return;
+    if (debug || paused) return;
     const id = setInterval(() => {
-      if (document.visibilityState === 'visible') creditSecond(gameId, gameCategory);
+      if (isIdleSecond(Date.now() - lastTouchAt.current, studying.current)) return;
+      creditSecond(gameId, gameCategory);
     }, 1000);
     return () => clearInterval(id);
-  }, [debug, showExitConfirm, gameId, gameCategory, creditSecond]);
+  }, [debug, paused, gameId, gameCategory, creditSecond]);
   const startedAt = useRef<number>(Date.now());
 
   // Only the six games the daily session draws from carry a `data-board`; the other
   // nine are left exactly as they were.
   const isRotationGame = getGame(gameId)?.marquee === true;
   const ownChrome = OWN_CHROME_GAMES.has(gameId);
-  const paused = showExitConfirm || hidden || rotated;
   const [playBoxRef, anchor] = useBoardAnchor(isRotationGame, gameId);
 
   const levelLabel = ladderLevel !== undefined
@@ -210,29 +218,18 @@ export default function GameShell({
       ? scoreLevelLabel(difficultyScore)
       : t(`level.${levelConfig.id}`);
 
-  useEffect(() => {
-    track('game_started', {
-      gameId,
-      gameCategory,
-      levelId: levelConfig.id,
-      difficultyScore: ladderLevel !== undefined ? undefined : difficultyScore,
-      ladderLevel,
-      ladderVersion: ladderLevel !== undefined ? LADDER_VERSION : undefined,
-      debug,
-    });
-
-    const handleBeforeUnload = () => {
-      track('session_interrupted', {
-        gameId,
-        levelId: levelConfig.id,
-        timeInSessionSeconds: useAppStore.getState().currentSession.secondsInCurrentCategory,
-      });
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-    // The seconds are read at unload time, never a dependency: as one, they made
-    // game_started fire every second.
-  }, [gameId, gameCategory, levelConfig.id, difficultyScore, ladderLevel, debug]);
+  // The round's own record: opened now, closed as finished, left or interrupted.
+  const round = useRoundRecord({
+    gameId, gameCategory, debug, ladderLevel, ladderVersion: LADDER_VERSION, difficultyScore, visit,
+    // The same pause as the board: exit dialog, hidden tab, rotate screen.
+    paused,
+    isStudying: () => studying.current,
+  });
+  const { countTouch } = round;
+  const onTouch = useCallback(() => {
+    lastTouchAt.current = Date.now();
+    countTouch();
+  }, [countTouch]);
 
   async function handleLevelComplete(result: LevelResult) {
     /*
@@ -301,41 +298,46 @@ export default function GameShell({
       void recordLastLevel(userId, gameId, scoreToLevel(updated.score));
     }
 
-    const eventName = result.completed ? 'level_completed' : 'level_not_completed';
-    track(eventName, {
-      gameId,
-      levelId: result.levelId,
-      durationSeconds: result.durationSeconds,
+    /*
+     * The round record (spec 2026-12-02): every round is logged with its bucket, end state,
+     * level and times, and queued to send. Awaited, because the score card reads the log
+     * the moment it opens. Whether this round takes the category past ten minutes is read
+     * here, before anything completes it, and finishLevel acts on the same answer.
+     */
+    const crossed = willComplete();
+    await round.finish({
       completed: result.completed,
-      // Every round logs its ladder level and version (DIFFICULTY_RULES S8, S9).
-      metrics: ladderLevel !== undefined
-        ? { ...result.metrics, ladderLevel, ladderVersion: LADDER_VERSION }
-        : result.metrics,
-      difficultyScore: ladderLevel !== undefined ? undefined : difficultyScore,
-      ladderLevel,
-      debug,
+      outcome: result.metrics.outcome as string | undefined,
+      secondTrip: result.metrics.secondTrip === true,
+      metrics: result.metrics,
+      // Shopping List's second trip, when one is due, is the round that completes.
+      completedCategory: crossed && !secondTripDue(result),
     });
 
-    /*
-     * The round log behind skill scores (plan 4): only rounds that count for the
-     * category session, read before the category completes so the crossing round is
-     * in it. Awaited, because the scorecard reads the log the moment it opens; a failed
-     * write costs a score, never the round.
-     */
-    const snapshot = useAppStore.getState().currentSession;
-    if (userId && countsForSession({ gameCategory, completed: snapshot.categoriesCompleted, debug })) {
-      try {
-        await addRound({
-          userId, date: snapshot.date, category: gameCategory, gameId, at: wallClock(),
-          metrics: result.metrics,
-        });
-      } catch { /* scoring degrades; play goes on */ }
-    }
-
-    finishLevel({ ...result, newDifficultyScore, newLevel });
+    finishLevel({ ...result, newDifficultyScore, newLevel }, crossed);
   }
 
-  function finishLevel(result: LevelResult) {
+  /**
+   * Shopping List's second trip (FINAL_SPEC 7.1a): when Memory completes during a
+   * visit of two or more rounds, one extra round asks for the first list again before
+   * the score card. That round crosses again with `secondTrip` set and completes.
+   */
+  function secondTripDue(result: LevelResult): boolean {
+    return gameId === 'market-memory' && !!visit
+      && result.metrics.secondTrip !== true
+      && needsSecondTrip({ visitId: visit.id, round: visit.round, secondTripDone: false });
+  }
+
+  /** This round takes the open category past its ten minutes. A debug round never does. */
+  function willComplete(): boolean {
+    // Read the ledger now, not from render: the closure can be a second stale.
+    const { categoriesCompleted, secondsInCurrentCategory } = useAppStore.getState().currentSession;
+    return !debug && shouldCompleteCategory({
+      gameCategory, completed: categoriesCompleted, seconds: secondsInCurrentCategory,
+    });
+  }
+
+  function finishLevel(result: LevelResult, crossed: boolean) {
     /*
      * A level past the category's ten minutes completes it (D4: the level finishes
      * first) and shows the score card; otherwise the next round starts here. The
@@ -344,20 +346,7 @@ export default function GameShell({
      * A level left with the X past the threshold does not complete the category:
      * the next finished level will.
      */
-    // Read the ledger now, not from render: the closure can be a second stale.
-    const { categoriesCompleted, secondsInCurrentCategory } = useAppStore.getState().currentSession;
-    const crossed = !debug && shouldCompleteCategory({
-      gameCategory, completed: categoriesCompleted, seconds: secondsInCurrentCategory,
-    });
-    /*
-     * Shopping List's second trip (FINAL_SPEC 7.1a): when Memory completes during a
-     * visit of two or more rounds, one extra round asks for the first list again before
-     * the score card. That round crosses again with `secondTrip` set and completes.
-     */
-    const secondTripFirst = crossed && gameId === 'market-memory' && !!visit
-      && result.metrics.secondTrip !== true
-      && needsSecondTrip({ visitId: visit.id, round: visit.round, secondTripDone: false });
-    if (secondTripFirst) {
+    if (crossed && visit && secondTripDue(result)) {
       requestSecondTrip(visit.id);
       onLevelComplete(result);
     } else if (crossed) {
@@ -385,11 +374,7 @@ export default function GameShell({
       completedRef.current = true;
       void advanceLadder(profile.userId, gameId, left, ladderLength(gameId));
     }
-    track('session_interrupted', {
-      gameId,
-      levelId: levelConfig.id,
-      timeInSessionSeconds: useAppStore.getState().currentSession.secondsInCurrentCategory,
-    });
+    round.leave(left ?? undefined);
     // A round played after the day's session is free play, so leaving it goes
     // back to the library rather than Home.
     navigate(sessionComplete ? '/app/free-play' : '/app/home');
@@ -417,6 +402,7 @@ export default function GameShell({
       <div
         ref={playBoxRef}
         data-testid="play-box"
+        onPointerDownCapture={onTouch}
         /*
          * No padding for a rotation game. Those six letterbox a fixed canvas, so the
          * padding was 32px of white frame around artwork that was already margined by
@@ -426,6 +412,7 @@ export default function GameShell({
         className={`relative flex-1 min-h-0 overflow-hidden flex flex-col ${isRotationGame ? '' : 'p-4'}`}
       >
         <LeaveOutcome.Provider value={reportLeave}>
+        <StudyPhase.Provider value={reportStudy}>
         <BoardPaused.Provider value={paused}>
         {React.Children.map(children, (child) => {
           if (React.isValidElement(child)) {
@@ -450,6 +437,7 @@ export default function GameShell({
           return child;
         })}
         </BoardPaused.Provider>
+        </StudyPhase.Provider>
         </LeaveOutcome.Provider>
 
         {/*

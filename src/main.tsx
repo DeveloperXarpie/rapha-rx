@@ -2,8 +2,9 @@ import { StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import './lib/i18n';
-import { initAnalytics } from './lib/analytics';
+import { startTelemetry } from './lib/telemetry/start';
 import { registerAppUpdates } from './lib/appUpdate';
+import { startProfileMirror } from './lib/profileMirror';
 import App from './App';
 import AppBootGate from './components/AppBootGate';
 
@@ -21,8 +22,9 @@ if (stored) {
   document.documentElement.classList.add('text-size-normal');
 }
 
-initAnalytics();
+startTelemetry();
 registerAppUpdates();
+startProfileMirror();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../store';
-import { track, setUserProperties } from '../lib/analytics';
+import { track } from '../lib/analytics';
 import { upsertUserProfile } from '../lib/db';
 import { prescriberName } from '../lib/prescribers';
 import ScreenBlue from '../components/chrome/ScreenBlue';
@@ -34,7 +34,7 @@ export default function SettingsScreen() {
 
   function changeSetting<K extends keyof typeof settings>(key: K, value: (typeof settings)[K]) {
     updateSetting(key, value);
-    track('settings_changed', { setting: key, newValue: value });
+    void track('settings_changed', { setting: key, new_value: value });
     if (key === 'language') {
       i18n.changeLanguage(value as string);
     }
@@ -47,9 +47,9 @@ export default function SettingsScreen() {
   }
 
   /*
-   * Changing the prescriber changes the stored careHomeId, which re-buckets the
-   * resident's Amplitude cohort and moves them between getProfilesByCareHome
-   * result sets. That is accepted, but it must not be silent - hence the
+   * Changing the prescriber changes the stored careHomeId (sent as prescriber_id),
+   * which moves the resident between prescriber groups in Amplitude and between
+   * getProfilesByCareHome result sets. That is accepted, but it must not be silent - hence the
    * explicit event carrying both ends of the move.
    */
   async function changePrescriber(id: string) {
@@ -58,8 +58,7 @@ export default function SettingsScreen() {
     const updated = { ...profile, careHomeId: id };
     await upsertUserProfile(updated);
     setActiveProfile(updated);
-    setUserProperties(updated.userId, id, updated.language);
-    track('prescriber_changed', { from, to: id });
+    void track('prescriber_changed', { from, to: id });
   }
 
   const LANGS: { code: Language; label: string }[] = [

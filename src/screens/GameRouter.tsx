@@ -1,7 +1,7 @@
 import { useParams, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAppStore } from '../store';
 import {
-  DEBUG_LEVEL_PARAM, DEBUG_LEVELS_PATH, debugLevelFor, levelToScore, parseDebugLevel,
+  DEBUG_LEVEL_PARAM, DEBUG_LEVELS_PATH, debugAllowed, debugLevelFor, levelToScore, parseDebugLevel,
 } from '../lib/debugLevels';
 import { isLadderGame, ladderParams } from '../lib/ladders';
 import { getTodayLevel } from '../lib/ladders/store';
@@ -250,7 +250,7 @@ export default function GameRouter() {
    * rather than the difficulty score, so an override here would move the label
    * and nothing else - a half-applied jump is worse than no jump at all.
    */
-  const debugLevel = gameId === 'picture-postcard'
+  const debugLevel = gameId === 'picture-postcard' || !debugAllowed(profile)
     ? null
     : parseDebugLevel(searchParams.get(DEBUG_LEVEL_PARAM));
 

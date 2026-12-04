@@ -1,50 +1,67 @@
-import * as amplitude from '@amplitude/analytics-browser';
-import { appDb } from './db';
+import { v4 as uuidv4 } from 'uuid';
+import { enqueue, stats } from './telemetry/outbox';
+import { getInstallId } from './telemetry/env';
+import { requestSend } from './telemetry/sender';
+import {
+  EVENT_CATALOG, buildCommonProps, type EventName, type EventProps, type Scope, type TelemetryContext,
+} from './telemetry/events';
 
-let initialised = false;
+/**
+ * Records an event. It is written to the device's outbox first, stamped with the
+ * moment it happened, and the sender delivers it (src/lib/telemetry). Every event and
+ * property is declared in telemetry/events.ts and listed in the tracking plan,
+ * docs/2026-12-03_tracking-plan.md.
+ */
 
-export function initAnalytics() {
-  const key = import.meta.env.VITE_AMPLITUDE_KEY ?? 'PLACEHOLDER_KEY';
-  amplitude.init(key, undefined, {
-    defaultTracking: false,
-  });
-  initialised = true;
+let context: () => TelemetryContext = () => ({
+  userId: null, testProfile: false, prescriberId: null, language: null, ledgerDate: '', env: 'local',
+});
 
-  // Flush any queued offline events when we come back online
-  window.addEventListener('online', flushPendingEvents);
-  if (navigator.onLine) {
-    flushPendingEvents();
+/** Registered once at start-up; reads the store without importing it (the store imports this). */
+export function setTelemetryContext(get: () => TelemetryContext): void {
+  context = get;
+}
+
+export function getTelemetryContext(): TelemetryContext {
+  return context();
+}
+
+export async function track<N extends EventName>(name: N, props: EventProps[N]): Promise<void> {
+  try {
+    const ctx = context();
+    const entry = EVENT_CATALOG[name];
+    const scope: Scope = entry.scope === 'either' ? (ctx.userId ? 'resident' : 'device') : entry.scope;
+    const installId = await getInstallId();
+    const resident = scope === 'resident' && ctx.userId !== null;
+    await enqueue({
+      eventId: uuidv4(),
+      name,
+      time: Date.now(),
+      userId: resident ? ctx.userId : null,
+      deviceId: resident ? installId : `dev-${installId}`,
+      env: ctx.env,
+      props: { ...buildCommonProps(ctx, resident ? 'resident' : 'device'), ...props },
+    }, { hold: !entry.send });
+    requestSend();
+  } catch {
+    // Recording an event must never break play.
   }
 }
 
-export async function track(eventName: string, props: Record<string, unknown> = {}) {
-  if (!navigator.onLine || !initialised) {
-    await appDb.pendingEvents.add({
-      eventName,
-      eventProps: props,
-      queuedAt: Date.now(),
-    });
-    return;
-  }
-  amplitude.track(eventName, props);
-}
-
-export function setUserProperties(userId: string, careHomeId: string, language: string) {
-  const identifyEvent = new amplitude.Identify();
-  identifyEvent.set('userId', userId);
-  identifyEvent.set('careHomeId', careHomeId);
-  identifyEvent.set('language', language);
-  amplitude.identify(identifyEvent);
-  amplitude.setUserId(userId);
-}
-
-async function flushPendingEvents() {
-  if (!initialised) return;
-  const pending = await appDb.pendingEvents.toArray();
-  if (pending.length === 0) return;
-
-  for (const event of pending) {
-    amplitude.track(event.eventName, event.eventProps);
-  }
-  await appDb.pendingEvents.clear();
+/** The props of `device_status`: what is waiting on this device, and its storage. */
+export async function deviceStatusProps(now: number): Promise<EventProps['device_status']> {
+  const s = await stats(now);
+  const storage = typeof navigator !== 'undefined' ? navigator.storage : undefined;
+  const est = await storage?.estimate?.().catch(() => undefined);
+  const persisted = await storage?.persisted?.().catch(() => null);
+  const mb = (b?: number) => (typeof b === 'number' ? Math.round(b / 1e5) / 10 : null);
+  return {
+    unsent: s.unsent,
+    rejected: s.rejected,
+    held: s.held,
+    oldest_unsent_age_s: s.oldestUnsentAgeS,
+    storage_used_mb: mb(est?.usage),
+    storage_quota_mb: mb(est?.quota),
+    persisted: persisted ?? null,
+  };
 }

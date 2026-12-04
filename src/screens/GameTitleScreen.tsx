@@ -132,9 +132,7 @@ export default function GameTitleScreen() {
   }
 
   function handleClose() {
-    // Leaving here abandons the session, which is what this event already means
-    // everywhere else in the app.
-    track('session_interrupted', { gameId, levelId: 'title', timeInSessionSeconds: 0 });
+    if (gameId) void track('game_intro_exited', { game_id: gameId, screen: 'title' });
     navigate('/app/home');
   }
 

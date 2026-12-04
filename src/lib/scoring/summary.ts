@@ -1,6 +1,7 @@
 import type { RoundRecord } from '../db';
 import { SCORED_SKILLS, type SkillId } from '../gameSkills';
 import { skillScores } from './measures';
+import { roundEnd } from './scored';
 
 /**
  * What the scorecard (Mock 2) and the 10-minute summary (Mock 3) show, from logged
@@ -43,7 +44,7 @@ const byGame = (rounds: RoundRecord[], gameId: string) => rounds.filter((r) => r
 
 /** The games of a session, in the order they were first played. */
 function gamesInOrder(rounds: RoundRecord[]): string[] {
-  return [...new Set([...rounds].sort((a, b) => a.at - b.at).map((r) => r.gameId))];
+  return [...new Set([...rounds].sort((a, b) => roundEnd(a) - roundEnd(b)).map((r) => r.gameId))];
 }
 
 export interface CategorySummary {

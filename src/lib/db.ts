@@ -1,4 +1,6 @@
 import Dexie from 'dexie';
+import { v4 as uuidv4 } from 'uuid';
+import { isScoredRound, roundEnd } from './scoring/scored';
 import type { PuzzleHistory } from '../games/executive/ClearTheWay/pick';
 import type { Table } from 'dexie';
 import type { Language, DifficultyLevel } from '../styles/tokens';
@@ -14,6 +16,8 @@ export interface UserProfile {
   lastSeenAt?: number;
   soundEnabled: boolean;
   textSize: 'normal' | 'large' | 'xlarge';
+  /** Made from the hidden "New test profile" on Splash. Its play is tagged, never a resident's. */
+  testProfile?: boolean;
 }
 
 export interface SessionState {
@@ -86,21 +90,77 @@ export interface DifficultyState {
  * computed for today and for the previous session. `metrics` is the game's own
  * LevelResult.metrics, unchanged.
  */
+export type RoundBucket = 'core' | 'extra' | 'test';
+export type RoundEndState = 'open' | 'finished' | 'left' | 'interrupted';
+export type AppEnv = 'production' | 'preview' | 'local';
+
+/**
+ * One round, from the moment its board mounts (`endState: 'open'`) to how it ended.
+ * The fields after `metrics` arrived with version 6 (docs/superpowers/specs/
+ * 2026-12-02-round-data-outbox-design.md section 4). They are optional on the type
+ * because rows written before v6 lack them; the v6 upgrade fills the ones scoring reads.
+ */
 export interface RoundRecord {
   id?: number;
   userId: string;
   date: string;
   category: 'memory' | 'attention' | 'executive';
   gameId: string;
-  at: number;
+  /** End time on rows written before v6; v6 rows use `endedAt`. */
+  at?: number;
   metrics: Record<string, unknown>;
+  roundId?: string;
+  testProfile?: boolean;
+  bucket?: RoundBucket;
+  endState?: RoundEndState;
+  completed?: boolean;
+  outcome?: string;
+  ladderLevel?: number;
+  ladderVersion?: string;
+  difficultyScore?: number;
+  scoreLevel?: number;
+  secondTrip?: boolean;
+  appVersion?: string;
+  env?: AppEnv;
+  installId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  lastAliveAt?: number;
+  boardSeconds?: number;
+  idleSeconds?: number;
+  touches?: number;
+  categorySecondsBefore?: number;
+  categorySecondsAfter?: number;
+  completedCategory?: boolean;
+  visitId?: string;
+  roundInVisit?: number;
+  dayCompleteAtStart?: boolean;
+  /** The round owner's prescriber and language, so a round ended later keeps them. */
+  prescriberId?: string | null;
+  language?: string | null;
 }
 
-export interface PendingEvent {
-  id?: number;
-  eventName: string;
-  eventProps: Record<string, unknown>;
-  queuedAt: number;
+export type OutboxSendState = 'unsent' | 'sent' | 'rejected' | 'held';
+
+/** An event waiting to be sent, or kept as a record of having been sent (src/lib/telemetry). */
+export interface OutboxEvent {
+  eventId: string;
+  name: string;
+  time: number;
+  userId: string | null;
+  deviceId: string;
+  props: Record<string, unknown>;
+  env: AppEnv;
+  sendState: OutboxSendState;
+  attempts: number;
+  nextAttemptAt: number;
+  lastError: string | null;
+  sentAt: number | null;
+}
+
+export interface MetaRow {
+  key: string;
+  value: unknown;
 }
 
 export interface PpTrialRecord {
@@ -146,8 +206,9 @@ class BrainTrainingDB extends Dexie {
   sessionState!: Table<SessionState, number>;
   gameProgress!: Table<GameProgress, number>;
   difficultyState!: Table<DifficultyState, number>;
-  pendingEvents!: Table<PendingEvent, number>;
   roundLog!: Table<RoundRecord, number>;
+  outbox!: Table<OutboxEvent, string>;
+  meta!: Table<MetaRow, string>;
   ppEngine!: Table<PpEngineRow, string>;
   puzzleHistory!: Table<PuzzleHistory & { userId: string }, string>;
   ppPairHistory!: Table<PpPairHistoryRow, string>;
@@ -189,6 +250,25 @@ class BrainTrainingDB extends Dexie {
     });
     // Free Me: the puzzles a resident has played (src/lib/puzzleHistory.ts). Stores not named keep.
     this.version(5).stores({ puzzleHistory: 'userId' });
+    /*
+     * Round data outbox (spec 2026-12-02): the round log becomes the full round record,
+     * `outbox` holds events to send, `meta` holds the install id and sender bookkeeping,
+     * and pendingEvents is retired. Everything already on a device is pre-launch test
+     * play (owner, 2026-12-02): it keeps feeding scores and is never sent, so nothing is
+     * copied into the outbox.
+     */
+    this.version(6).stores({
+      roundLog: '++id, &roundId, userId, endState, [userId+date+category], [userId+category+date]',
+      outbox: 'eventId, sendState, [sendState+nextAttemptAt], sentAt',
+      meta: 'key',
+      pendingEvents: null,
+    }).upgrade((tx) => tx.table('roundLog').toCollection().modify((r: RoundRecord) => {
+      r.roundId = uuidv4();
+      r.bucket = 'core';
+      r.endState = 'finished';
+      r.endedAt = r.at;
+      r.startedAt = r.at;
+    }));
   }
 }
 
@@ -299,20 +379,24 @@ export async function addRound(r: RoundRecord): Promise<void> {
 export async function getRounds(
   userId: string, date: string, category: RoundRecord['category'],
 ): Promise<RoundRecord[]> {
-  return appDb.roundLog.where('[userId+date+category]').equals([userId, date, category]).sortBy('at');
+  const rows = await appDb.roundLog.where('[userId+date+category]').equals([userId, date, category]).toArray();
+  return rows.filter(isScoredRound).sort(byEnd);
 }
 
-/** Every round of the latest day before `beforeDate` that had rounds in this category. */
+const byEnd = (a: RoundRecord, b: RoundRecord) => roundEnd(a) - roundEnd(b);
+
+/** Every scored round of the latest day before `beforeDate` that had rounds in this category. */
 export async function getPreviousSessionRounds(
   userId: string, category: RoundRecord['category'], beforeDate: string,
 ): Promise<RoundRecord[]> {
   const earlier = await appDb.roundLog
     .where('[userId+category+date]')
     .between([userId, category, ''], [userId, category, beforeDate], true, false)
+    .filter(isScoredRound)
     .toArray();
   if (earlier.length === 0) return [];
   const last = earlier.reduce((d, r) => (r.date > d ? r.date : d), '');
-  return earlier.filter((r) => r.date === last).sort((a, b) => a.at - b.at);
+  return earlier.filter((r) => r.date === last).sort(byEnd);
 }
 
 /**
@@ -328,6 +412,7 @@ export async function getRecentSessionRounds(
     .where('[userId+category+date]')
     .between([userId, category, ''], [userId, category, uptoDate], true, true)
     .reverse()
+    .filter(isScoredRound)
     .until((r) => { dates.add(r.date); return dates.size > sessions; }, false)
     .toArray();
 }

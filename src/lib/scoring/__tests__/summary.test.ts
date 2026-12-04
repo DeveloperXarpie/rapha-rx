@@ -45,6 +45,15 @@ describe('categorySummary (D14)', () => {
     expect(s.average).toBe(63);
     expect(s.headlineKey).toBe('summary.headline.60');
   });
+  it('orders rounds written since v6 by endedAt, which they carry instead of at', () => {
+    const v6 = (gameId: string, metrics: Record<string, unknown>, endedAt: number): RoundRecord =>
+      ({ userId: 'u', date: '2026-12-03', category: 'memory', gameId, endedAt, metrics });
+    const today = [
+      v6('market-memory', { correct: 2, listLength: 4 }, 20),
+      v6('train-yard', { firstTryCorrect: 3, totalTrains: 4 }, 10),
+    ];
+    expect(categorySummary(today, []).rings.map((r) => r.skill)).toEqual(['association', 'recall']);
+  });
   it('is empty with no rounds', () =>
     expect(categorySummary([], [])).toEqual({ rings: [], average: null, headlineKey: null }));
 });

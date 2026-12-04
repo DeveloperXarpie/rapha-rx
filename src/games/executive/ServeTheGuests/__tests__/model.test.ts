@@ -158,7 +158,10 @@ describe('round settings from the ladder (plan 3b)', () => {
     for (let seed = 1; seed < 30; seed++) {
       const { first, seen } = run({ counterSize: 3, minItems: 2, seats: 3, totalGuests: 6 }, 2, seed, 120);
       const counter = new Set(first.dishes.map((d) => d.id));
-      for (const g of seen.flatMap((s) => s.seats).filter((g): g is Guest => !!g)) {
+      // A seated guest's order never changes, so check each guest once, when first seen.
+      const guests = new Map<string, Guest>();
+      for (const g of seen.flatMap((s) => s.seats)) if (g && !guests.has(g.id)) guests.set(g.id, g);
+      for (const g of guests.values()) {
         expect(g.items.length).toBe(2);
         for (const it of g.items) expect(counter.has(it.dishId)).toBe(true);
       }

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { doc, setDoc } from 'firebase/firestore';
-import { db as firestoreDb, ensureAnonymousAuth } from '../lib/firebase';
+import { mirrorProfile } from '../lib/profileMirror';
 import { findOrCreateProfile } from '../lib/profiles';
 import { useAppStore } from '../store';
-import { track, setUserProperties } from '../lib/analytics';
+import { track } from '../lib/analytics';
 import { prescriberName } from '../lib/prescribers';
 import AppFrame from '../components/chrome/AppFrame';
 import ScreenBlue from '../components/chrome/ScreenBlue';
@@ -31,6 +30,9 @@ export default function SignupScreen() {
   const navigate = useNavigate();
   const setActiveProfile = useAppStore((s) => s.setActiveProfile);
 
+  // `?test=1` comes from the hidden "New test profile" on Splash.
+  const [searchParams] = useSearchParams();
+  const testProfile = searchParams.get('test') === '1';
   const [step, setStep] = useState<'details' | 'confirm'>('details');
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
@@ -75,23 +77,15 @@ export default function SignupScreen() {
     setError('');
 
     try {
-      await ensureAnonymousAuth();
-      const { profile, created } = await findOrCreateProfile(name, prescriberId);
+      const { profile, created } = await findOrCreateProfile(name, prescriberId, { testProfile });
 
-      try {
-        await setDoc(doc(firestoreDb, 'users', profile.userId), profile);
-      } catch {
-        // Offline is the normal case on care-home wifi. Dexie is the source
-        // of truth; the sync catches up later.
-      }
+      // Never waited on: offline, Firebase sign-in fails and its write never resolves.
+      void mirrorProfile(profile);
 
-      if (created) {
-        track('profile_created', { careHomeId: prescriberId, language: profile.language });
-      }
-
+      // Active first: an event takes the resident from the active profile.
       setActiveProfile(profile);
-      setUserProperties(profile.userId, profile.careHomeId, profile.language);
-      track('session_started', { userId: profile.userId, careHomeId: profile.careHomeId });
+      if (created) void track('profile_created', { language: profile.language });
+      void track('signed_in', { via: 'signup' });
 
       navigate('/app/home');
     } catch {
@@ -198,6 +192,11 @@ export default function SignupScreen() {
                 <p className="font-baloo" style={{ marginTop: 12, fontSize: 24, fontWeight: 700, color: '#FFFFFF' }}>
                   {name.trim()}
                 </p>
+                {testProfile && (
+                  <p className="font-mono" style={{ marginTop: 6, fontSize: 14, color: '#FFE9A8' }}>
+                    TEST PROFILE
+                  </p>
+                )}
                 <p className="font-baloo" style={{ marginTop: 6, fontSize: 19, color: BRAND.cyan }}>
                   {prescriberId ? prescriberName(prescriberId) : ''}
                 </p>

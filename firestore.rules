@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// Firestore access rules (launch plan B11, 2026-12-03).
+//
+// What the app does with Firestore (v1.47.0):
+//   - writes users/{userId}      a profile copy, from signup and sign-in (profileMirror.ts)
+//   - writes ppEngine/{userId}   Picture Postcard progress (picturePostcard/engine.ts)
+//   - reads nothing back         (hydrateFromFirestore exists but nothing calls it)
+// Builds before v1.36 also wrote gameProgress/{userId_gameId}; that is now refused, and
+// those builds already ignore a failed write.
+//
+// Every device signs in anonymously, so a signed-in request proves only that it comes
+// from a copy of the app, not which resident. These rules therefore keep anyone from
+// reading resident data or deleting it, and limit writes to the app's own shapes.
+// Per-resident access needs real identity (the study-ID work).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{userId} {
+      allow read, delete: if false;
+      allow create, update: if request.auth != null
+        && request.resource.data.userId == userId
+        && request.resource.data.keys().hasOnly([
+          'userId', 'firstName', 'lastName', 'nickname', 'careHomeId', 'language',
+          'createdAt', 'lastSeenAt', 'soundEnabled', 'textSize', 'testProfile'
+        ]);
+    }
+
+    match /ppEngine/{userId} {
+      allow read, delete: if false;
+      allow create, update: if request.auth != null
+        && request.resource.data.userId == userId;
+    }
+
+    // Everything else, including gameProgress: no access.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

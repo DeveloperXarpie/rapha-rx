@@ -11,11 +11,12 @@
  * Rounds started from here are sandboxed - see the `debug` prop on GameShell.
  */
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import ScreenBlue from '../../components/chrome/ScreenBlue';
 import { allByCategory } from '../../lib/gameCatalog';
-import { DEBUG_LEVEL_PARAM, MAX_DEBUG_LEVEL } from '../../lib/debugLevels';
+import { DEBUG_LEVEL_PARAM, MAX_DEBUG_LEVEL, debugAllowed } from '../../lib/debugLevels';
+import { useAppStore } from '../../store';
 import type { GameCategory } from '../../styles/tokens';
 
 const CATEGORIES: GameCategory[] = ['memory', 'attention', 'executive'];
@@ -32,12 +33,16 @@ export default function DebugLevels() {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [level, setLevel] = useState(1);
+  const profile = useAppStore((s) => s.activeProfile);
 
   function jump(gameId: string) {
     // Straight to the board, deliberately skipping /title - a title screen is
     // not a level, and Free Play already exercises it.
     navigate(`/app/game/${gameId}?${DEBUG_LEVEL_PARAM}=${level}`);
   }
+
+  // Live builds: test profiles only (debugAllowed).
+  if (!debugAllowed(profile)) return <Navigate to="/app/home" replace />;
 
   return (
     <ScreenBlue>

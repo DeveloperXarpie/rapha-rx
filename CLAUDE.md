@@ -30,7 +30,7 @@ node built-ins; the app project keeps browser-only types.
 ## Architecture
 
 ### Stack
-React 18 + TypeScript, Vite, Tailwind CSS, Zustand, Dexie (IndexedDB), i18next, Firebase (Auth + Firestore for sync), Amplitude (analytics), VitePWA (Workbox).
+React 18 + TypeScript, Vite, Tailwind CSS, Zustand, Dexie (IndexedDB), i18next, Firebase (Auth + Firestore for sync), Amplitude (analytics, sent through our own outbox), VitePWA (Workbox).
 
 ### Route structure (`src/App.tsx`)
 ```
@@ -65,7 +65,11 @@ The rules live in one pure, tested module: `src/lib/sessionLedger.ts`. Spec:
    offers Proceed or Back, and that play credits nothing. The first game of the day goes
    through Education (`educationSeen`), then `/app/game/:gameId/intro` → title → board.
 3. Only **board time** counts: `GameShell` runs the ticker (`creditSecond`) while the board is
-   mounted, the exit dialog is closed, the tab is visible and the round is not a debug probe.
+   mounted, the exit dialog is closed, the tab is visible, the rotate screen is not up and the
+   round is not a debug probe.
+   Since v1.47.0 a second also stops counting after 30 s without a touch (`idleClock.ts`), except
+   in a study phase a game marks with `useStudyPhase` (Shopping List's list, Station Master's
+   signs and hold).
    A level ending at or past `CATEGORY_SESSION_SECONDS` (600) completes the open category
    and shows the `ScoreCard` with an unlock banner; otherwise the next round starts. A level
    always finishes before the category completes.
@@ -93,7 +97,7 @@ Single Zustand store with `persist` middleware (localStorage key `brain-training
 - **settings** — language, textSize, soundEnabled
 
 ### Persistence (`src/lib/db.ts`)
-Dexie (IndexedDB) database `BrainTrainingDB` with tables: `userProfile`, `sessionState`, `gameProgress`, `difficultyState`, `pendingEvents`. Schema versioning is in the `BrainTrainingDB` constructor — always add a new `.version()` block when changing the schema; never mutate existing versions.
+Dexie (IndexedDB) database `BrainTrainingDB` with tables: `userProfile`, `sessionState`, `gameProgress`, `difficultyState`, `roundLog`, `outbox`, `meta`, and others. `pendingEvents` was retired in version 6. Schema versioning is in the `BrainTrainingDB` constructor — always add a new `.version()` block when changing the schema; never mutate existing versions.
 
 ### Difficulty ladders (`src/lib/ladders/`, since v1.38.0)
 Shopping List, Spot Focus, Tiffin Time, Station Master, Baggage Sort and Free Me play from a numbered ladder instead of the 0-1
@@ -116,6 +120,19 @@ Since v1.42.0 the anchors come from `docs/redesign-v2/DIFFICULTY_LADDERS.xlsx` t
 `npm run ladders:import`, which writes `anchors.generated.ts`; never edit that file by hand.
 The sheet layout and the import rules are in `src/lib/ladders/sheet.ts` (tested); close the
 workbook in Excel before running either script.
+
+### Events and round data (`src/lib/telemetry/`, since v1.47.0)
+Every round is a row in `roundLog` from the moment its board mounts (`endState: 'open'`) to how it
+ended: `finished`, `left` or `interrupted` (a page that died is found on the next start). Each row
+has a `bucket`: `core` (inside the 10 minutes), `extra`, or `test` (level jumper, never sent).
+Scoring reads only finished core rounds (`isScoredRound`). `GameShell` records rounds through
+`useRoundRecord`. `track()` is typed against `telemetry/events.ts` and writes to the `outbox` table;
+the sender delivers to Amplitude's HTTP V2 API and marks an event sent only on confirmation. The
+live site uses `VITE_AMPLITUDE_KEY`, Previews and localhost only `VITE_AMPLITUDE_TEST_KEY`. A new
+event or property goes in `events.ts` and in `docs/2026-12-03_tracking-plan.md` (a test holds the
+two together). Test profiles (five taps on the Splash version label) tag their play, and only they
+get the level jumper and the day shortcuts in a live build. Design:
+`docs/superpowers/specs/2026-12-02-round-data-outbox-design.md`.
 
 ### Dynamic difficulty (`src/lib/dynamicDifficulty.ts`)
 Each game has a `DifficultyState` record (score 0.0–1.0) per user per day. `getTodayDifficulty()` seeds from yesterday's peak × 0.8 warmup factor. `adjustDifficulty()` promotes (+0.05 × performance multiplier) or demotes (−0.08) after each round. `GameShell` calls this on every `onLevelComplete`. Game-specific `computePerformanceRatio()` is in `src/components/GameShell.tsx` — add a case there whenever a new game is added.
@@ -194,12 +211,15 @@ commit that fixed the update mechanism, so the bug kept itself alive.
 rewrites and `Cache-Control` headers in that file have never applied to anything; Vercel's
 own defaults cover the cache side (`sw.js` is served `public, max-age=0, must-revalidate`).
 
-Known gap: there is no `vercel.json`, so there is no server-side SPA rewrite. A cold deep
-link returns 404 - `https://rapha-rx.vercel.app/app/home` does today. It is invisible in
-normal use because residents land on `/` and React Router takes over client-side, and
-because once the service worker is installed Workbox's `navigateFallback: '/index.html'`
-(set in `vite.config.ts`) serves the shell for navigations. A first-time visitor opening or
-refreshing a deep link still gets the 404.
+`vercel.json` (since v1.47.0) rewrites every path without a dot to `/index.html`, so a cold
+deep link or a refresh on any route serves the app; file paths (`/assets/*.js`, `/sw.js`,
+`/locales/*.json`) are left alone and still 404 when missing. `vercelRewrites.test.ts` holds it.
+Before that, a cold deep link such as `/app/home` returned 404.
+
+Firestore access rules live in `firestore.rules` (since v1.47.0; deploy with
+`firebase deploy --only firestore:rules`). They refuse all reads and deletes and allow only
+the app's own writes (`users`, `ppEngine`). Every device signs in anonymously, so they cannot
+tell residents apart; that needs the identity work.
 
 ## Release Protocol
 

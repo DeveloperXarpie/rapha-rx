@@ -6,6 +6,8 @@ import { getGame, type GameCatalogEntry } from '../lib/gameCatalog';
 import { SKILLS, YOUR_DOMAIN } from '../lib/gameSkills';
 import { afterScoreCard, pendingUnlock } from '../lib/sessionLedger';
 import { getRounds } from '../lib/db';
+import { track } from '../lib/analytics';
+import { SCORING_VERSION } from '../lib/scoring/version';
 import { BAND_WORD_KEYS, scoreCardData, type ScoreCardData } from '../lib/scoring/summary';
 import { skillColour } from '../lib/scoring/colours';
 import GameCardFrame from '../components/chrome/GameCardFrame';
@@ -167,7 +169,16 @@ export default function ScoreCard() {
     if (!game || !userId) return;
     let live = true;
     getRounds(userId, session.date, game.category).then((today) => {
-      if (live) setData(scoreCardData(game.id, today));
+      if (!live) return;
+      const next = scoreCardData(game.id, today);
+      setData(next);
+      // The scores exactly as the resident sees them, to check against scores derived later.
+      void track('scorecard_viewed', {
+        game_id: game.id,
+        category: game.category,
+        scores: Object.fromEntries(next.cards.map((c) => [c.skill, c.score])),
+        scoring_version: SCORING_VERSION,
+      });
     }).catch(() => { /* no scores; the card still thanks and continues */ });
     return () => { live = false; };
   }, [game, userId, session.date]);
@@ -181,8 +192,8 @@ export default function ScoreCard() {
       unlocked={pendingUnlock(session.categoriesCompleted, session.unlocksSeen)}
       onContinue={() => navigate(afterScoreCard(session.categoriesCompleted))}
       // The X goes where Continue goes: closing the card must not skip the category's
-      // 10-minute summary, the only screen with the numbers (final review). No
-      // session_interrupted here: the game is finished and the session saved.
+      // 10-minute summary, the only screen with the numbers (final review). Nothing
+      // is recorded as left here: the round is finished and the session saved.
       onClose={() => navigate(afterScoreCard(session.categoriesCompleted))}
     />
   );

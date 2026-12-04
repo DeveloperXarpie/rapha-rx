@@ -19,8 +19,8 @@ const SECTIONS: { category: GameCategory; labelKey: string; fallback: string }[]
 
 /**
  * The free-play library. Replaces the Practice Mode block that used to live
- * inline at the bottom of Home, and keeps its practice_game_started event so
- * the shipped metric stays continuous.
+ * inline at the bottom of Home. Picking a game records free_play_game_selected
+ * (renamed from practice_game_started before launch, tracking plan 2026-12-03).
  *
  * Gated on the day's session being complete, exactly as Practice Mode was.
  */
@@ -39,7 +39,7 @@ export default function FreePlayScreen() {
   if (!allDone) return null;
 
   function handlePlay(gameId: string) {
-    track('practice_game_started', { gameId });
+    void track('free_play_game_selected', { game_id: gameId });
     const game = getGame(gameId);
     if (!game) return;
     // A game with a skill mapping gets its intro first, as it does in a session.

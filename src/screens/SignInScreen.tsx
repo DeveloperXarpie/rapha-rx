@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { doc, setDoc } from 'firebase/firestore';
-import { db as firestoreDb, ensureAnonymousAuth } from '../lib/firebase';
+import { mirrorProfile } from '../lib/profileMirror';
 import { appDb, upsertUserProfile } from '../lib/db';
 import type { UserProfile } from '../lib/db';
 import { useAppStore } from '../store';
-import { track, setUserProperties } from '../lib/analytics';
+import { track } from '../lib/analytics';
 import { prescriberName } from '../lib/prescribers';
 import AppFrame from '../components/chrome/AppFrame';
 import ScreenBlue from '../components/chrome/ScreenBlue';
@@ -42,19 +41,14 @@ export default function SignInScreen() {
 
   async function signIn(profile: UserProfile) {
     setLoading(true);
-    await ensureAnonymousAuth();
 
     const updated: UserProfile = { ...profile, lastSeenAt: Date.now() };
     await upsertUserProfile(updated);
-    try {
-      await setDoc(doc(firestoreDb, 'users', profile.userId), updated);
-    } catch {
-      // Best effort. Dexie is the source of truth.
-    }
+    // Never waited on: offline, Firebase sign-in fails and its write never resolves.
+    void mirrorProfile(updated);
 
     setActiveProfile(updated);
-    setUserProperties(updated.userId, updated.careHomeId, updated.language);
-    track('session_started', { userId: updated.userId, careHomeId: updated.careHomeId });
+    void track('signed_in', { via: 'signin' });
 
     navigate('/app/home');
   }
@@ -121,6 +115,9 @@ export default function SignInScreen() {
                   }}
                 >
                   {p.nickname || p.firstName}
+                  {p.testProfile && (
+                    <span className="font-mono" style={{ marginLeft: 10, fontSize: 12, color: '#B26B00' }}>TEST</span>
+                  )}
                   <span style={{ display: 'block', fontSize: 15, color: '#5A6B99' }}>
                     {prescriberName(p.careHomeId)}
                   </span>

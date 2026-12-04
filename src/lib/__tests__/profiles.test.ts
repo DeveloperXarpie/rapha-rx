@@ -85,4 +85,29 @@ describe('findOrCreateProfile', () => {
     expect(again.profile.textSize).toBe('xlarge');
     expect(again.profile.language).toBe('hi');
   });
+
+  describe('test profiles', () => {
+    it('keeps a test signup apart from a resident with the same name', async () => {
+      const resident = await findOrCreateProfile('Meera', DR_A);
+      const test = await findOrCreateProfile('Meera', DR_A, { testProfile: true });
+      expect(test.created).toBe(true);
+      expect(test.profile.userId).not.toBe(resident.profile.userId);
+      expect(test.profile.testProfile).toBe(true);
+    });
+
+    it('signs a second test signup with that name into the test profile', async () => {
+      const first = await findOrCreateProfile('Meera', DR_A, { testProfile: true });
+      const again = await findOrCreateProfile('Meera', DR_A, { testProfile: true });
+      expect(again.created).toBe(false);
+      expect(again.profile.userId).toBe(first.profile.userId);
+    });
+
+    it('never signs a resident into a test profile', async () => {
+      const test = await findOrCreateProfile('Meera', DR_A, { testProfile: true });
+      const resident = await findOrCreateProfile('Meera', DR_A);
+      expect(resident.created).toBe(true);
+      expect(resident.profile.userId).not.toBe(test.profile.userId);
+      expect(resident.profile.testProfile).toBeFalsy();
+    });
+  });
 });

@@ -1,14 +1,20 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import AppFrame from '../components/chrome/AppFrame';
 import ScreenBlue from '../components/chrome/ScreenBlue';
 import { Button } from '../components/ui/Button';
 import { BRAND } from '../styles/tokens';
+import pkg from '../../package.json';
+
+/** Taps on the version label that reveal "New test profile". */
+const TEST_UNLOCK_TAPS = 5;
 
 /** The way in. Replaces the landing step of the old CareHomeSelector. */
 export default function SplashScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [versionTaps, setVersionTaps] = useState(0);
 
   return (
     <AppFrame>
@@ -75,6 +81,26 @@ export default function SplashScreen() {
           >
             {t('btn.signIn', 'Sign in')}
           </Button>
+
+          {/* Hidden for residents: five taps make a test profile, whose play is tagged
+              and kept out of residents' numbers (spec 2026-12-02 section 5). */}
+          <button
+            type="button"
+            onClick={() => setVersionTaps((n) => n + 1)}
+            style={{ marginTop: 14, fontSize: 10, color: 'rgba(255,255,255,0.45)' }}
+          >
+            v{pkg.version}
+          </button>
+          {versionTaps >= TEST_UNLOCK_TAPS && (
+            <button
+              type="button"
+              onClick={() => navigate('/signup?test=1')}
+              className="font-mono"
+              style={{ fontSize: 12, color: '#FFE9A8', border: '1px dashed #FFE9A8', borderRadius: 4, padding: '4px 10px' }}
+            >
+              New test profile
+            </button>
+          )}
         </div>
       </ScreenBlue>
     </AppFrame>

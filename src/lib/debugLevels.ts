@@ -13,6 +13,7 @@
  */
 
 import { isLadderGame, ladderLength } from './ladders';
+import type { UserProfile } from './db';
 
 /** Query key shared by the picker that writes it and the router that reads it. */
 export const DEBUG_LEVEL_PARAM = 'debugLevel';
@@ -56,3 +57,16 @@ export function parseDebugLevel(raw: string | null): number | null {
 /** The jumper's own route, shared by the route table and the ways in. */
 export const DEBUG_LEVELS_PATH = '/app/debug-levels';
 
+
+/**
+ * The level jumper and the day shortcuts are for testing. In a live build they work
+ * only on a test profile (made from the hidden "New test profile" on Splash), so a
+ * resident's day can never be completed or probed by mistake; `npm run dev` keeps
+ * them open to anyone.
+ */
+export function debugAllowed(
+  profile: Pick<UserProfile, 'testProfile'> | null | undefined,
+  isDev: boolean = import.meta.env.DEV,
+): boolean {
+  return isDev || profile?.testProfile === true;
+}

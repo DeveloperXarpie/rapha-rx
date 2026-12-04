@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../store';
 import * as fullscreen from '../lib/fullscreen';
-import { DEBUG_LEVELS_PATH } from '../lib/debugLevels';
+import { DEBUG_LEVELS_PATH, debugAllowed } from '../lib/debugLevels';
 import { getGame, sessionGamesByCategory } from '../lib/gameCatalog';
 import {
   CATEGORY_ORDER, categoryStatus, isDayComplete, pendingUnlock, tapOutcome,
@@ -191,10 +191,10 @@ export default function HomeScreen() {
             v{version}
           </button>
 
-          {/* Session shortcuts. Shown outright in dev; in production they stay
-              hidden until the version label is tapped DEV_UNLOCK_TAPS times, so
-              a resident cannot reach them by accident. */}
-          {(import.meta.env.DEV || versionTaps >= DEV_UNLOCK_TAPS) && (
+          {/* Session shortcuts. Shown outright in dev; in production only on a test
+              profile, and then hidden until the version label is tapped
+              DEV_UNLOCK_TAPS times (debugAllowed). */}
+          {debugAllowed(profile) && (import.meta.env.DEV || versionTaps >= DEV_UNLOCK_TAPS) && (
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12, paddingTop: 10 }}>
               {[
                 { label: 'dev: finish category', run: () => void devCompleteCategory() },

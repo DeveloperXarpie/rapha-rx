@@ -6,7 +6,7 @@ import type { GameCategory, Language, TextSize } from '../styles/tokens';
 import { todayISO } from '../lib/dates';
 import { track } from '../lib/analytics';
 import {
-  CATEGORY_ORDER, activeCategory, completeCategory, creditsTime, freshSession,
+  CATEGORY_ORDER, activeCategory, completeCategory, creditsTime, freshSession, isDayComplete,
   normalizeSession, type LedgerSession,
 } from '../lib/sessionLedger';
 
@@ -142,6 +142,7 @@ export const useAppStore = create<AppState>()(
         get().ensureToday();
         const prev = get().currentSession;
         if (!creditsTime(gameCategory, prev.categoriesCompleted)) return;
+        if (prev.secondsInCurrentCategory === 0) void track('category_started', { category: gameCategory });
         const firstPlay = !prev.gamesPlayed.includes(gameId);
         const updated: CurrentSession = {
           ...prev,
@@ -162,17 +163,19 @@ export const useAppStore = create<AppState>()(
         if (!next) return;
         // Was `category_rotated`, fired from GameIntro on every intro; with free
         // choice of game that logged a fake rotation per tile tap.
-        track('category_completed', {
+        void track('category_completed', {
           category: gameCategory,
-          secondsInCategory: prev.secondsInCurrentCategory,
-          gamesPlayed: prev.gamesPlayed,
+          seconds_in_category: prev.secondsInCurrentCategory,
+          games_played: prev.gamesPlayed,
         });
+        if (isDayComplete(next.categoriesCompleted)) void track('day_completed', { games_played: prev.gamesPlayed });
         void commit(next);
       },
 
       markUnlockSeen: (category) => {
         const prev = get().currentSession;
         if (prev.unlocksSeen.includes(category)) return;
+        void track('unlock_seen', { category });
         void commit({ ...prev, unlocksSeen: [...prev.unlocksSeen, category] });
       },
 

@@ -28,14 +28,19 @@ export interface FindOrCreateResult {
 export async function findOrCreateProfile(
   name: string,
   prescriberId: string,
+  opts: { testProfile?: boolean } = {},
 ): Promise<FindOrCreateResult> {
   const trimmed = name.trim();
+  const testProfile = opts.testProfile === true;
   const existing = await getProfilesByCareHome(prescriberId);
 
+  // A test signup and a resident never share a profile, whatever the name.
   const match = existing.find(
     (p) =>
-      p.firstName.trim().toLowerCase() === trimmed.toLowerCase() ||
-      (p.nickname?.trim().toLowerCase() ?? '') === trimmed.toLowerCase(),
+      (p.testProfile === true) === testProfile && (
+        p.firstName.trim().toLowerCase() === trimmed.toLowerCase() ||
+        (p.nickname?.trim().toLowerCase() ?? '') === trimmed.toLowerCase()
+      ),
   );
 
   if (match) {
@@ -55,6 +60,7 @@ export async function findOrCreateProfile(
     lastSeenAt: Date.now(),
     soundEnabled: true,
     textSize: 'normal',
+    ...(testProfile ? { testProfile: true } : {}),
   };
   await upsertUserProfile(profile);
   return { profile, created: true };

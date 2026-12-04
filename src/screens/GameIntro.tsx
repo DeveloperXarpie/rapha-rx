@@ -156,7 +156,7 @@ export default function GameIntro() {
           navigate('/app/free-play');
           return;
         }
-        track('session_interrupted', { gameId: game.id, levelId: 'intro', timeInSessionSeconds: 0 });
+        void track('game_intro_exited', { game_id: game.id, screen: 'intro' });
         navigate('/app/home');
       }}
     />

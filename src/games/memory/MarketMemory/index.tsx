@@ -1,3 +1,4 @@
+import { useStudyPhase } from '../../../lib/idleClock';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { kitButton } from '../../../styles/kitButton';
@@ -125,6 +126,8 @@ export default function MarketMemory({ levelConfig, onLevelComplete, visit }: Ma
   });
 
   const [phase, setPhase] = useState<Phase>(trip ? 'shopping' : 'encoding');
+  // Studying the list is looking, not touching: the idle pause leaves it alone.
+  useStudyPhase(phase === 'encoding');
   const [picked, setPicked] = useState<string[]>([]);
   // A second trip starts already in the shop, past the walk: list covered, shelf shown.
   const [covered, setCovered] = useState(!!trip);

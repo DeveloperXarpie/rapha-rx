@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../store';
 import { track } from '../lib/analytics';
+import { SCORING_VERSION } from '../lib/scoring/version';
 import { getPreviousSessionRounds, getRecentSessionRounds, getRounds } from '../lib/db';
 import { SKILLS, YOUR_DOMAIN } from '../lib/gameSkills';
-import { CATEGORY_ORDER, isDayComplete } from '../lib/sessionLedger';
+import { CATEGORY_ORDER } from '../lib/sessionLedger';
 import {
   categorySummary, historyMetrics, HISTORY_SESSIONS,
   type CategorySummary as Summary, type HistoryMetrics as History,
@@ -34,7 +35,6 @@ export default function CategorySummary() {
   const session = useAppStore((s) => s.currentSession);
   const [summary, setSummary] = useState<Summary>(EMPTY);
   const [history, setHistory] = useState<History>(NO_HISTORY);
-  const endedRef = useRef(false);
 
   const valid = CATEGORY_ORDER.includes(category as GameCategory);
   const cat = category as GameCategory;
@@ -50,22 +50,16 @@ export default function CategorySummary() {
       if (!live) return;
       const next = categorySummary(today, previous);
       setSummary(next);
+      void track('summary_viewed', {
+        category: cat,
+        scores: Object.fromEntries(next.rings.map((r) => [r.skill, r.score])),
+        scoring_version: SCORING_VERSION,
+      });
       setHistory(historyMetrics(recent, next.rings.map((r) => r.skill)));
     }).catch(() => { /* no rings; Continue still works */ });
     return () => { live = false; };
   }, [valid, userId, cat, session.date]);
 
-  // The day ends here now that the interim day summary is retired (C4).
-  useEffect(() => {
-    if (endedRef.current || !isDayComplete(session.categoriesCompleted)) return;
-    endedRef.current = true;
-    track('session_ended', {
-      totalDurationSeconds: session.sessionStartedAt
-        ? Math.floor((Date.now() - session.sessionStartedAt) / 1000) : 0,
-      gamesPlayed: session.gamesPlayed.length,
-      categoriesCompleted: session.categoriesCompleted.length,
-    });
-  }, [session]);
 
   if (!valid) return <Navigate to="/app/home" replace />;
 

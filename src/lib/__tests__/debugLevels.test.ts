@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   levelToScore, parseDebugLevel, debugLevelFor, DEBUG_LEVEL_PARAM, MAX_DEBUG_LEVEL, MAX_SCORE_LEVEL,
+  debugAllowed,
 } from '../debugLevels';
 import { scoreToLevel } from '../dynamicDifficulty';
 
@@ -84,5 +85,21 @@ describe('ladder games in the jumper (plan 3a)', () => {
     expect(debugLevelFor('train-yard', 30)).toBe(24);
     expect(debugLevelFor('train-yard', 4)).toBe(4);
     expect(debugLevelFor('baggage-sort', 40)).toBe(28);
+  });
+});
+
+describe('debugAllowed', () => {
+  const profile = (testProfile?: boolean) => ({ testProfile }) as Parameters<typeof debugAllowed>[0];
+
+  it('allows the level jumper on a test profile in a live build', () => {
+    expect(debugAllowed(profile(true), false)).toBe(true);
+  });
+  it('refuses it on a resident profile in a live build', () => {
+    expect(debugAllowed(profile(false), false)).toBe(false);
+    expect(debugAllowed(profile(undefined), false)).toBe(false);
+    expect(debugAllowed(null, false)).toBe(false);
+  });
+  it('allows it to anyone in npm run dev', () => {
+    expect(debugAllowed(null, true)).toBe(true);
   });
 });

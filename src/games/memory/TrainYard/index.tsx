@@ -1,3 +1,4 @@
+import { useStudyPhase } from '../../../lib/idleClock';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LevelResult } from '../../../components/GameShell';
@@ -150,6 +151,8 @@ export default function StationMaster({ levelConfig, onLevelComplete, visit, chr
   }, []);
 
   const [phase, setPhase] = useState<Phase>('study');
+  // Watching the signs and the hold are looking, not touching: no idle pause.
+  useStudyPhase(phase === 'study' || phase === 'hold');
   const [engine, setEngine] = useState<EngineState | null>(null);
   const [signalGreen, setSignalGreen] = useState(false);
   const [flash, setFlash] = useState<{ station: number; kind: Outcome } | null>(null);
