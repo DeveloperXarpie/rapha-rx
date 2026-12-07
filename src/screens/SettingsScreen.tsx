@@ -1,12 +1,9 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../store';
 import { track } from '../lib/analytics';
-import { upsertUserProfile } from '../lib/db';
 import { prescriberName } from '../lib/prescribers';
 import ScreenBlue from '../components/chrome/ScreenBlue';
-import PrescriberPicker from '../components/chrome/PrescriberPicker';
 import { Toggle } from '../components/ui/Toggle';
 import { Button } from '../components/ui/Button';
 import { BRAND } from '../styles/tokens';
@@ -28,9 +25,6 @@ export default function SettingsScreen() {
   const settings      = useAppStore((s) => s.settings);
   const updateSetting = useAppStore((s) => s.updateSetting);
   const clearProfile  = useAppStore((s) => s.clearProfile);
-  const setActiveProfile = useAppStore((s) => s.setActiveProfile);
-
-  const [pickerOpen, setPickerOpen] = useState(false);
 
   function changeSetting<K extends keyof typeof settings>(key: K, value: (typeof settings)[K]) {
     updateSetting(key, value);
@@ -46,21 +40,6 @@ export default function SettingsScreen() {
     }
   }
 
-  /*
-   * Changing the prescriber changes the stored careHomeId (sent as prescriber_id),
-   * which moves the resident between prescriber groups in Amplitude and between
-   * getProfilesByCareHome result sets. That is accepted, but it must not be silent - hence the
-   * explicit event carrying both ends of the move.
-   */
-  async function changePrescriber(id: string) {
-    if (!profile || id === profile.careHomeId) return;
-    const from = profile.careHomeId;
-    const updated = { ...profile, careHomeId: id };
-    await upsertUserProfile(updated);
-    setActiveProfile(updated);
-    void track('prescriber_changed', { from, to: id });
-  }
-
   const LANGS: { code: Language; label: string }[] = [
     { code: 'en', label: 'English' },
     { code: 'hi', label: 'हिंदी' },
@@ -72,7 +51,7 @@ export default function SettingsScreen() {
     { code: 'xlarge', key: 'settings.textSize.xlarge' },
   ];
 
-  function handleSwitchProfile() {
+  function handleSignOut() {
     clearProfile();
     navigate('/');
   }
@@ -164,13 +143,14 @@ export default function SettingsScreen() {
               {profile.nickname || profile.firstName}
             </p>
 
-            <button
-              onClick={() => setPickerOpen(true)}
+            {/* Read-only: who recommended the resident is set at signup and never
+                changed here, so a resident stays in the same prescriber group. */}
+            <div
               className="font-baloo"
               style={{
-                width: '100%', minHeight: 62, marginTop: 12, textAlign: 'left',
+                width: '100%', minHeight: 62, marginTop: 12, boxSizing: 'border-box',
                 borderRadius: 16, border: '2px solid rgba(255,255,255,0.28)',
-                background: 'transparent', color: '#FFFFFF', padding: '10px 16px',
+                color: '#FFFFFF', padding: '10px 16px',
               }}
             >
               <span style={{ display: 'block', fontSize: 13, color: BRAND.cyan }}>
@@ -179,13 +159,13 @@ export default function SettingsScreen() {
               <span style={{ fontSize: 19, fontWeight: 700 }}>
                 {prescriberName(profile.careHomeId)}
               </span>
-            </button>
+            </div>
           </section>
         )}
 
         <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', marginTop: 22 }}>
-          <Button variant="blue" size="md" onClick={handleSwitchProfile} style={{ minWidth: 234 }}>
-            {t('btn.switchProfile')}
+          <Button variant="blue" size="md" onClick={handleSignOut} style={{ minWidth: 234 }}>
+            {t('btn.signOut', 'Sign out')}
           </Button>
         </div>
 
@@ -196,14 +176,6 @@ export default function SettingsScreen() {
           {t('app.name')} v{pkg.version}
         </p>
       </div>
-
-      {pickerOpen && profile && (
-        <PrescriberPicker
-          selectedId={profile.careHomeId}
-          onSelect={changePrescriber}
-          onClose={() => setPickerOpen(false)}
-        />
-      )}
     </ScreenBlue>
   );
 }
