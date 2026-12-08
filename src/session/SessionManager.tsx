@@ -39,6 +39,7 @@ export default function SessionManager() {
   // A layout route mounts once per page load, and a kiosk tablet whose screen
   // never sleeps fires no visibilitychange, so a minute timer catches the new day
   // and lets Home redraw on its own. HomeScreen and creditSecond check too.
+  // None of them moves the day while a game visit holds it (store holdDay).
   useEffect(() => {
     ensureToday();
     const onVisible = () => {

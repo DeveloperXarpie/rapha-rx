@@ -1,4 +1,5 @@
 import { appDb } from './db';
+import { todayISO } from './dates';
 
 /**
  * Records the level a game reached. Called by GameShell wherever it already
@@ -9,7 +10,7 @@ import { appDb } from './db';
  * also carries the adaptive-difficulty counters.
  */
 export async function recordLastLevel(userId: string, gameId: string, level: number): Promise<void> {
-  const lastPlayedISO = new Date().toISOString().split('T')[0];
+  const lastPlayedISO = todayISO();
   const existing = await appDb.gameProgress.where('[userId+gameId]').equals([userId, gameId]).first();
 
   if (existing?.id != null) {

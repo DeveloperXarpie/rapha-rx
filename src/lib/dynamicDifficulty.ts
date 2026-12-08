@@ -1,15 +1,12 @@
 import { getDifficultyState, getYesterdayDifficultyState, upsertDifficultyState } from './db';
 import type { DifficultyState } from './db';
+import { todayISO } from './dates';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const PROMOTION_STEP = 0.05;
 const DEMOTION_STEP = 0.08;
 const DAILY_WARMUP_FACTOR = 0.8;  // returning users start at 80% of yesterday's peak
-
-function todayISO(): string {
-  return new Date().toISOString().split('T')[0];
-}
 
 // ─── Score → User-Friendly Level (1–10) ───────────────────────────────────────
 
@@ -23,13 +20,16 @@ export function scoreLevelLabel(score: number): string {
 
 // ─── Get or initialise today's difficulty state ───────────────────────────────
 
-export async function getTodayDifficulty(userId: string, gameId: string): Promise<DifficultyState> {
-  const today = todayISO();
+/** The difficulty row for `date` (today unless a round that started earlier says otherwise). */
+export async function getTodayDifficulty(
+  userId: string, gameId: string, date: string = todayISO(),
+): Promise<DifficultyState> {
+  const today = date;
   const existing = await getDifficultyState(userId, gameId, today);
   if (existing) return existing;
 
   // First round today — check yesterday for warm-up baseline
-  const yesterday = await getYesterdayDifficultyState(userId, gameId);
+  const yesterday = await getYesterdayDifficultyState(userId, gameId, today);
   const baseline = yesterday ? yesterday.peakScore * DAILY_WARMUP_FACTOR : 0;
 
   const fresh: DifficultyState = {
@@ -56,8 +56,10 @@ export async function adjustDifficulty(
   userId: string,
   gameId: string,
   performance: RoundPerformance,
+  /** The day the round started; a round ending after midnight still belongs to it. */
+  date: string = todayISO(),
 ): Promise<DifficultyState> {
-  const state = await getTodayDifficulty(userId, gameId);
+  const state = await getTodayDifficulty(userId, gameId, date);
 
   let newScore = state.score;
 

@@ -1,5 +1,6 @@
 import Dexie from 'dexie';
 import { v4 as uuidv4 } from 'uuid';
+import { dayBefore, todayISO } from './dates';
 import { isScoredRound, roundEnd } from './scoring/scored';
 import type { PuzzleHistory } from '../games/executive/ClearTheWay/pick';
 import type { Table } from 'dexie';
@@ -191,14 +192,14 @@ export interface PpEngineRow {
    *  needed - the ppEngine store is declared as 'userId' and nothing else. Existing
    *  rows read undefined, which is falsy, so returning players see it once. */
   tipCardPhotoShown?: boolean;
-  lastPlayedDate: string;             // ISO date (UTC)
+  lastPlayedDate: string;             // ISO date (India time, dates.ts)
   updatedAt: number;
 }
 
 export interface PpPairHistoryRow {
   key: string;                        // `${userId}|${sceneId}:${changeClass}`
   userId: string;
-  lastUsedDate: string;               // ISO date (UTC)
+  lastUsedDate: string;               // ISO date (India time, dates.ts)
 }
 
 class BrainTrainingDB extends Dexie {
@@ -313,11 +314,9 @@ export async function getDifficultyState(userId: string, gameId: string, date: s
   return appDb.difficultyState.where('[userId+gameId+date]').equals([userId, gameId, date]).first();
 }
 
-export async function getYesterdayDifficultyState(userId: string, gameId: string): Promise<DifficultyState | undefined> {
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const dateStr = yesterday.toISOString().split('T')[0];
-  return getDifficultyState(userId, gameId, dateStr);
+/** The row for the day before `date`. */
+export async function getYesterdayDifficultyState(userId: string, gameId: string, date: string): Promise<DifficultyState | undefined> {
+  return getDifficultyState(userId, gameId, dayBefore(date));
 }
 
 export async function upsertDifficultyState(state: DifficultyState): Promise<void> {
@@ -330,7 +329,7 @@ export async function upsertDifficultyState(state: DifficultyState): Promise<voi
 }
 
 export async function getLastCompletedSession(userId: string): Promise<SessionState | undefined> {
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayISO();
   const sessions = await appDb.sessionState
     .where('userId')
     .equals(userId)

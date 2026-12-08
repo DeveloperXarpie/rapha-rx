@@ -32,6 +32,9 @@ export default function FreePlayScreen() {
   const allDone = ['memory', 'attention', 'executive']
     .every((c) => session.categoriesCompleted.includes(c));
 
+  // Back from a game: the visit's hold on the day ends here (store holdDay).
+  useEffect(() => { useAppStore.getState().releaseDay(); }, []);
+
   useEffect(() => {
     if (!allDone) navigate('/app/home', { replace: true });
   }, [allDone, navigate]);

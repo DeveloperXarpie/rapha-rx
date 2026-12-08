@@ -115,7 +115,7 @@ export interface TelemetryContext {
   testProfile: boolean;
   prescriberId: string | null;
   language: string | null;
-  /** The app's day (UTC date, so it changes at 05:30 IST). */
+  /** The app's day: India time, so it changes at midnight IST (dates.ts). A game visit keeps its start day. */
   ledgerDate: string;
   env: AppEnv;
 }

@@ -41,7 +41,7 @@ The data side is not: if residents started today, the study would keep no centra
 | B11 | Firestore security rules are not in the repo, and every device signs in anonymously | Who can read resident data is unverified |
 | B12 | No crash reporting, and no request for persistent browser storage | Failures are invisible; the browser may evict data |
 | B13 | Developer shortcuts ship in production behind five taps on the version label | Someone can mark a day complete with no play |
-| B14 | The day changes at 05:30 IST (UTC date) | Early-morning play lands on the previous day |
+| B14 | The day changes at 05:30 IST (UTC date) | Early-morning play lands on the previous day. Fixed in v1.50.0 (T1) |
 | B15 | No SPA rewrite: `/app/home` returns 404 on a cold open (checked today) | Links and QR codes to anything but `/` fail the first time |
 
 ## 3. To-do list by state
@@ -60,7 +60,7 @@ Update 2026-12-08: identity and dashboards are dropped (owner; everyone gets Amp
 
 | # | Feature | What the answers fixed | From | Status |
 |---|---|---|---|---|
-| T1 | Day changes at midnight India time | Always India time, whatever the phone's zone; a round counts for the day it started; week runs Monday to Sunday; every day may count | Q14, B4, B8, B9 | Settled, ready to design |
+| T1 | Day changes at midnight India time | Always India time, whatever the phone's zone; a round counts for the day it started; week runs Monday to Sunday; every day may count | Q14, B4, B8, B9 | Built in v1.50.0 |
 | T2 | Home-screen install flow | A step at signup: Android's install prompt, picture steps on iPhone, "open in your browser" inside WhatsApp and similar; works without knowing which phones residents have | E2, E1 | Settled. First check on a real iPhone whether the icon keeps what Safari stored |
 | T3 | Helper system | Hidden tap (4 taps top right) for staff or family; the level is reset and a fresh puzzle of the same level follows; helped time does not count toward the 10 minutes; the helped round is left out of the scores; each use goes to analytics | D1 to D6 | Settled, ready to design |
 | T4 | Tamil | Launch languages: English, Hindi, Kannada and Tamil; translations, a Tamil font, game text, native-speaker check | E3 | Settled |

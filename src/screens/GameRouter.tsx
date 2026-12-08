@@ -10,7 +10,8 @@ import {
   getRememberMatchParams, getSpotFocusParams, getMorningRoutineParams, getWordSearchParams,
   getShoppingListParams, getSequenceRepeatParams, getFocusFilterParams,
   getRecipeBuilderParams, getGardenSequencerParams,
-  getServeGuestsParams, getMarketMemoryParams, getGardenKeeperParams,  type StationMasterParams, type BaggageSortParams,
+  getServeGuestsParams, getMarketMemoryParams, getGardenKeeperParams,
+  type StationMasterParams, type BaggageSortParams,
 } from '../lib/dynamicDifficulty';
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import GameShell, { type LevelResult } from '../components/GameShell';
@@ -288,13 +289,23 @@ export default function GameRouter() {
     if (!gameId || !profile) return;
     // Before the first board, because a round's puzzle is chosen during render.
     if (gameId === 'clear-the-way') await loadPuzzleHistory(profile.userId);
+    // The visit's day, which holdDay keeps past midnight; not the clock.
+    const day = useAppStore.getState().currentSession.date;
     if (onLadder) {
-      setLadderLevel(await getTodayLevel(profile.userId, gameId));
+      setLadderLevel(await getTodayLevel(profile.userId, gameId, day));
       return;
     }
-    const state = await getTodayDifficulty(profile.userId, gameId);
+    const state = await getTodayDifficulty(profile.userId, gameId, day);
     setDifficultyScore(state.score);
   }, [gameId, profile, debugLevel, onLadder]);
+
+  /*
+   * A game visit holds the day (owner, 2026-12-08, option A): if midnight passes during
+   * a round, that round, the visit's next rounds, the score card and the summary all
+   * count for the day the visit started. Home and Free Play release it. Held before the
+   * first level read, so a visit that starts after midnight starts on the new day.
+   */
+  useEffect(() => { useAppStore.getState().holdDay(); }, []);
 
   useEffect(() => {
     refreshDifficulty().then(() => setLoading(false));

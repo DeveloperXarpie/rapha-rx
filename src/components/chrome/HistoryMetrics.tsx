@@ -8,7 +8,7 @@ import { SCORE_UI } from '../../styles/tokens';
 
 const BAR_AREA = 56;
 
-/** "21 Nov" in the resident's language. Session dates are UTC days (sessionLedger). */
+/** "21 Nov" in the resident's language. Session dates are India-time days (dates.ts), formatted here as bare dates. */
 function useDateLabel() {
   const { t, i18n } = useTranslation();
   return (date: string, today: string) => {

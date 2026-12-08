@@ -105,6 +105,16 @@ export function freshSession(today: string): LedgerSession {
   };
 }
 
+/**
+ * Whether the ledger may move on to `today`. Never while a game visit holds the day: if
+ * midnight passes during a round, its seconds and the rest of that visit (its next
+ * rounds, the score card, the summary) count in the previous day's record (owner,
+ * 2026-12-08, option A). The day moves on back on Home or Free Play.
+ */
+export function rolloverDue(sessionDate: string, today: string, held: boolean): boolean {
+  return sessionDate !== today && !held;
+}
+
 const isStringArray = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((x) => typeof x === 'string');
 

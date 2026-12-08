@@ -22,7 +22,7 @@ Design: `docs/superpowers/specs/2026-12-02-round-data-outbox-design.md`.
 | `app_version` | text | App version, from `package.json` |
 | `env` | text | `production`, `preview` or `local` |
 | `test_profile` | yes/no | The resident profile is a test profile. Always no on device events |
-| `ledger_date` | YYYY-MM-DD | The app's day, which changes at 05:30 IST. Build day charts on this, not on event time |
+| `ledger_date` | YYYY-MM-DD | The app's day: midnight India time from v1.50.0 (05:30 IST before). A game visit keeps the day it started, even past midnight (at most the rest of that category's 10 minutes). Build day charts on this, not on event time |
 | `prescriber_id` | text | The "Recommended by" choice. Not a care home (that comes with the identity work) |
 | `language` | text | `en`, `hi` or `kn` |
 | `scope` | text | `resident` (carries the resident id) or `device` (carries none) |
@@ -85,5 +85,6 @@ Amplitude fields: `user_id` is the internal profile id (never changes, even when
 
 - Count residents' play with `bucket = core`, `end_state = finished`, `env = production`, `test_profile = false`.
 - Day charts use `ledger_date`. Set the Amplitude project time zone to Asia/Kolkata for everything else.
+- Weeks run Monday to Sunday, India time (care homes, 2026-12-08). The goal is three full sessions a week; every day may count.
 - Amplitude drops a repeated `insert_id` from the same device for 7 days only, so dedupe on `round_id`.
 - Researcher exports replace `user_id` with pseudonymous IDs: with few residents per home, a home and a date could identify someone.

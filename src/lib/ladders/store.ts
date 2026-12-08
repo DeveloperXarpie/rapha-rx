@@ -5,11 +5,10 @@ import { levelForToday, nextLevel } from './movement';
 
 /*
  * Dexie glue for the ladders. The rules are in movement.ts; this only reads and writes
- * today's difficultyState row, leaving its 0-1 `score` fields alone.
+ * one day's difficultyState row, leaving its 0-1 `score` fields alone.
  */
 
-async function todayRow(userId: string, gameId: string): Promise<DifficultyState> {
-  const date = todayISO();
+async function dayRow(userId: string, gameId: string, date: string): Promise<DifficultyState> {
   const existing = await getDifficultyState(userId, gameId, date);
   if (existing) return existing;
   const fresh: DifficultyState = {
@@ -19,16 +18,25 @@ async function todayRow(userId: string, gameId: string): Promise<DifficultyState
   return fresh;
 }
 
-/** Today's level for a ladder game: 1 on the day's first visit. */
-export async function getTodayLevel(userId: string, gameId: string): Promise<number> {
-  return levelForToday(await todayRow(userId, gameId)).level;
+/**
+ * The level for `date` (the ledger's day, which a game visit holds past midnight): 1 on
+ * the day's first visit.
+ */
+export async function getTodayLevel(
+  userId: string, gameId: string, date: string = todayISO(),
+): Promise<number> {
+  return levelForToday(await dayRow(userId, gameId, date)).level;
 }
 
-/** Applies one round's outcome and returns the new level. */
+/**
+ * Applies one round's outcome to the day the round started (`date`) and returns the
+ * new level. A round that ends after midnight still moves its own day's level, so the
+ * new day starts at level 1 (owner, 2026-12-08).
+ */
 export async function advanceLadder(
-  userId: string, gameId: string, outcome: RoundOutcome, maxLevel: number,
+  userId: string, gameId: string, outcome: RoundOutcome, maxLevel: number, date: string,
 ): Promise<number> {
-  const row = await todayRow(userId, gameId);
+  const row = await dayRow(userId, gameId, date);
   const next = nextLevel(levelForToday(row), outcome, maxLevel);
   await upsertDifficultyState({
     ...row, level: next.level, failStreak: next.failStreak, roundsPlayed: row.roundsPlayed + 1,

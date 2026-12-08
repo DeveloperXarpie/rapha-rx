@@ -50,9 +50,9 @@ export default function HomeScreen() {
   const dayDone = isDayComplete(completed);
   const unlocking = pendingUnlock(completed, session.unlocksSeen);
 
-  // SessionManager mounts once per page load, so arriving here is the other
+  // Arriving here ends a game visit's hold on the day (store holdDay), and is the other
   // chance to notice a new day on a tablet left open overnight.
-  useEffect(() => { ensureToday(); }, [ensureToday]);
+  useEffect(() => { useAppStore.getState().releaseDay(); }, []);
 
   const onUnlockAnimationEnd = useCallback(() => {
     if (unlocking) markUnlockSeen(unlocking);

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   activeCategory, categoryStatus, shouldCompleteCategory, completeCategory,
   tileAction, pendingUnlock, afterScoreCard, normalizeSession, freshSession,
-  CATEGORY_SESSION_SECONDS, tapOutcome,
+  CATEGORY_SESSION_SECONDS, tapOutcome, rolloverDue,
 } from '../sessionLedger';
 
 describe('activeCategory / categoryStatus', () => {
@@ -108,5 +108,17 @@ describe('tapOutcome (review I1: Home left open overnight)', () => {
     const today = { ...freshSession('2026-11-18'), categoriesCompleted: ['memory'] };
     expect(tapOutcome(today, '2026-11-18', 'memory')).toBe('completed');
     expect(tapOutcome(today, '2026-11-18', 'attention')).toBe('play');
+  });
+});
+
+describe('rolloverDue', () => {
+  it('rolls over on a new day when the day is not held', () => {
+    expect(rolloverDue('2026-12-08', '2026-12-09', false)).toBe(true);
+  });
+  it('keeps the old day while a game visit holds it', () => {
+    expect(rolloverDue('2026-12-08', '2026-12-09', true)).toBe(false);
+  });
+  it('never rolls over on the same day', () => {
+    expect(rolloverDue('2026-12-09', '2026-12-09', false)).toBe(false);
   });
 });

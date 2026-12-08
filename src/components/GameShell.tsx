@@ -204,6 +204,9 @@ export default function GameShell({
     }, 1000);
     return () => clearInterval(id);
   }, [debug, paused, gameId, gameCategory, creditSecond]);
+  // The day this round belongs to, for its level move: the visit's day, which
+  // GameRouter's holdDay keeps past midnight.
+  const roundDate = useRef(useAppStore.getState().currentSession.date);
   const startedAt = useRef<number>(Date.now());
 
   // Only the six games the daily session draws from carry a `data-board`; the other
@@ -261,7 +264,7 @@ export default function GameShell({
      */
     if (ladderLevel !== undefined && isLadderGame(gameId)) {
       if (userId && outcome && shouldMoveLadder({ debug, secondTrip })) {
-        newLevel = await advanceLadder(userId, gameId, outcome, ladderLength(gameId));
+        newLevel = await advanceLadder(userId, gameId, outcome, ladderLength(gameId), roundDate.current);
         // The level just played, which is what "Level n reached" should mean.
         void recordLastLevel(userId, gameId, ladderLevel);
       }
@@ -281,7 +284,7 @@ export default function GameShell({
       const updated = await adjustDifficulty(userId, gameId, {
         completed: result.completed,
         performanceRatio,
-      });
+      }, roundDate.current);
       newDifficultyScore = updated.score;
 
       /*
@@ -372,7 +375,7 @@ export default function GameShell({
     if (left && profile && isLadderGame(gameId) && !completedRef.current
       && shouldMoveLadder({ debug, secondTrip: false })) {
       completedRef.current = true;
-      void advanceLadder(profile.userId, gameId, left, ladderLength(gameId));
+      void advanceLadder(profile.userId, gameId, left, ladderLength(gameId), roundDate.current);
     }
     round.leave(left ?? undefined);
     // A round played after the day's session is free play, so leaving it goes

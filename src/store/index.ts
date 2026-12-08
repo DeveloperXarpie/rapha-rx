@@ -7,7 +7,7 @@ import { todayISO } from '../lib/dates';
 import { track } from '../lib/analytics';
 import {
   CATEGORY_ORDER, activeCategory, completeCategory, creditsTime, freshSession, isDayComplete,
-  normalizeSession, type LedgerSession,
+  normalizeSession, rolloverDue, type LedgerSession,
 } from '../lib/sessionLedger';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -29,8 +29,20 @@ interface AppState {
 
   // Session slice
   currentSession: CurrentSession;
-  /** Rolls the ledger over to a fresh day when its date is stale (D2). */
+  /**
+   * Rolls the ledger over to a fresh day when its date is stale (D2), unless a game
+   * visit holds the day (rolloverDue).
+   */
   ensureToday: () => void;
+  /** True from a game's board until Home or Free Play. Never persisted. */
+  dayHeld: boolean;
+  /**
+   * Starts a game visit: catches up a stale day first, then holds it, so every round,
+   * the score card and the summary of the visit share one day. Holding twice is one hold.
+   */
+  holdDay: () => void;
+  /** Ends the visit's hold (Home, Free Play) and starts a new day if one began meanwhile. */
+  releaseDay: () => void;
   /** One second of board time. Credits nothing outside the open category (D3). */
   creditSecond: (gameId: string, gameCategory: GameCategory) => void;
   /** Completes the open category if `gameCategory` is it; otherwise does nothing. */
@@ -132,13 +144,28 @@ export const useAppStore = create<AppState>()(
       currentSession: freshSession(todayISO()),
 
       ensureToday: () => {
-        const prev = get().currentSession;
-        if (prev.date !== todayISO()) void commit(freshSession(todayISO()));
+        const today = todayISO();
+        if (rolloverDue(get().currentSession.date, today, get().dayHeld)) {
+          void commit(freshSession(today));
+        }
+      },
+
+      dayHeld: false,
+
+      holdDay: () => {
+        if (get().dayHeld) return;
+        get().ensureToday();
+        set({ dayHeld: true });
+      },
+
+      releaseDay: () => {
+        set({ dayHeld: false });
+        get().ensureToday();
       },
 
       creditSecond: (gameId, gameCategory) => {
-        // A tablet left on a board past midnight must credit the new day, not
-        // yesterday's ledger. A string compare per second is cheap.
+        // A game visit holds the day (holdDay), so every second of it credits the day
+        // the visit started, even past midnight.
         get().ensureToday();
         const prev = get().currentSession;
         if (!creditsTime(gameCategory, prev.categoriesCompleted)) return;

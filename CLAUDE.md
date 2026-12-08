@@ -72,6 +72,9 @@ The rules live in one pure, tested module: `src/lib/sessionLedger.ts`. Spec:
    Since v1.47.0 a second also stops counting after 30 s without a touch (`idleClock.ts`), except
    in a study phase a game marks with `useStudyPhase` (Shopping List's list, Station Master's
    signs and hold).
+   A game visit holds the day (`holdDay` in GameRouter, `releaseDay` on Home and Free Play,
+   `rolloverDue`; since v1.50.0): if midnight passes during a round, that round, the visit's
+   next rounds, the score card and the summary all belong to the day the visit started.
    A level ending at or past `CATEGORY_SESSION_SECONDS` (600) completes the open category
    and shows the `ScoreCard` with an unlock banner; otherwise the next round starts. A level
    always finishes before the category completes.
@@ -105,9 +108,9 @@ Dexie (IndexedDB) database `BrainTrainingDB` with tables: `userProfile`, `sessio
 Shopping List, Spot Focus, Tiffin Time, Station Master, Baggage Sort and Free Me play from a numbered ladder instead of the 0-1
 score (DIFFICULTY_RULES). Each game file holds anchor levels; `fillLadder` fills the rest
 and `ladders.test.ts` holds every guardrail - a broken rule is fixed with another anchor,
-never a clamp. A resident starts every game at level 1 each day (the UTC date, so 05:30
-IST), goes up one on a clear and down one after two fails in a row (`movement.ts`). The
-level lives on today's `difficultyState` row (`level`, `failStreak`). Bump
+never a clamp. A resident starts every game at level 1 each day (India time, so midnight
+IST, since v1.50.0; `appDate()` in `dates.ts` is the only "today"), goes up one on a clear
+and down one after two fails in a row (`movement.ts`). The level lives on today's `difficultyState` row (`level`, `failStreak`). Bump
 `LADDER_VERSION` whenever a value changes; rounds log it.
 Free Me joined in v1.46.0: 30 levels of 40 fixed puzzles, one art style for each five levels, rules in
 `docs/redesign-v2/2026-12-01_free-me-level-design-rules.md`. Its ladder (`freeMe.ts`) is written by hand, not
