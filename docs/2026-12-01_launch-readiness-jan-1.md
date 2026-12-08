@@ -54,6 +54,19 @@ The 23 November verification list has no feedback recorded in it.
 **Known and not fixed:** flaky Tiffin test, "Level n" untranslated, native Hindi and Kannada check, offline gaps in `.jpg` art, the fish's likeness to an existing film character, "Attention and Focus" splash on Free Me.
 
 **Not started:** data upload, identity, extra-play bucket, dashboards, crash reporting, pilot, rollout kit.
+Update 2026-12-08: identity and dashboards are dropped (owner; everyone gets Amplitude exports instead).
+
+**To be built for January (TBD), from the care-home answers of 2026-12-08** (`docs/2026-12-08_care-home-follow-up-questions.md`):
+
+| # | Feature | What the answers fixed | From | Status |
+|---|---|---|---|---|
+| T1 | Day changes at midnight India time | Always India time, whatever the phone's zone; a round counts for the day it started; week runs Monday to Sunday; every day may count | Q14, B4, B8, B9 | Settled, ready to design |
+| T2 | Home-screen install flow | A step at signup: Android's install prompt, picture steps on iPhone, "open in your browser" inside WhatsApp and similar; works without knowing which phones residents have | E2, E1 | Settled. First check on a real iPhone whether the icon keeps what Safari stored |
+| T3 | Helper system | Hidden tap (4 taps top right) for staff or family; the level is reset and a fresh puzzle of the same level follows; helped time does not count toward the 10 minutes; the helped round is left out of the scores; each use goes to analytics | D1 to D6 | Settled, ready to design |
+| T4 | Tamil | Launch languages: English, Hindi, Kannada and Tamil; translations, a Tamil font, game text, native-speaker check | E3 | Settled |
+| T5 | Reminder notifications | Separate feature; needs T2 on iPhones and something running on a server | B5, B6 | Built after the rest of the app is wrapped up (owner) |
+| T6 | Inactivity alert | Our own analytics flag a resident who stops playing | B7 | Not designed |
+| T7 | Data deletion | Delete in June 2030 (replaces June 2028); Amplitude keeps data that long (owner) | Q22, F1, F2 | Date settled |
 
 **Can wait until after launch:** Shopping List crate count and twin closeness, study timer, recorded sounds, demographic comparison, weekly stars unless you want them for engagement.
 
