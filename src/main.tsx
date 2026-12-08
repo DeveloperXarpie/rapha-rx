@@ -5,8 +5,11 @@ import './lib/i18n';
 import { startTelemetry } from './lib/telemetry/start';
 import { registerAppUpdates } from './lib/appUpdate';
 import { startProfileMirror } from './lib/profileMirror';
+import { captureInstallPrompt } from './lib/install/installPrompt';
+import { track } from './lib/analytics';
 import App from './App';
 import AppBootGate from './components/AppBootGate';
+import HomeScreenGate from './components/HomeScreenGate';
 
 // Apply stored text size preference before paint
 const stored = localStorage.getItem('brain-training-store');
@@ -23,6 +26,8 @@ if (stored) {
 }
 
 startTelemetry();
+// Before React mounts: Chrome offers the add-to-home-screen pop-up once, early.
+captureInstallPrompt(window, () => void track('app_installed', {}));
 registerAppUpdates();
 startProfileMirror();
 
@@ -34,7 +39,9 @@ createRoot(document.getElementById('root')!).render(
       </div>
     }>
       <AppBootGate>
-        <App />
+        <HomeScreenGate>
+          <App />
+        </HomeScreenGate>
       </AppBootGate>
     </Suspense>
   </StrictMode>,

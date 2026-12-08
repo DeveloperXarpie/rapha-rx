@@ -1,7 +1,7 @@
 {
   "name": "brain-training-app",
   "private": true,
-  "version": "1.50.0",
+  "version": "1.51.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "assets:brand": "node scripts/prepare-brand-assets.mjs",
+    "icons": "node scripts/make-app-icons.mjs",
     "test": "vitest run",
     "smoke:portrait": "node scripts/portrait-smoke.mjs",
     "shots": "node scripts/screenshot-flow.mjs docs/flow-screens",

@@ -73,6 +73,9 @@ export interface EventProps {
     unsent: number; rejected: number; held: number; oldest_unsent_age_s: number | null;
     storage_used_mb: number | null; storage_quota_mb: number | null; persisted: boolean | null;
   };
+  home_screen_gate_shown: { context: 'ios-browser' | 'android-browser' | 'in-app' };
+  home_screen_prompt_result: { outcome: 'accepted' | 'dismissed' | 'unavailable' };
+  app_installed: Record<string, never>;
   pp_trial_completed: Record<string, unknown>;
   pp_trial_abandoned: Record<string, unknown>;
   pp_level_completed: Record<string, unknown>;
@@ -104,6 +107,9 @@ export const EVENT_CATALOG: Record<EventName, { scope: Scope | 'either'; send: b
   prescriber_changed: { scope: 'resident', send: true },
   app_error: { scope: 'either', send: true },
   device_status: { scope: 'device', send: true },
+  home_screen_gate_shown: { scope: 'device', send: true },
+  home_screen_prompt_result: { scope: 'device', send: true },
+  app_installed: { scope: 'device', send: true },
   pp_trial_completed: { scope: 'resident', send: false },
   pp_trial_abandoned: { scope: 'resident', send: false },
   pp_level_completed: { scope: 'resident', send: false },

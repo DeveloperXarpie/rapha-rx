@@ -12,9 +12,11 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'icons/*.png'],
       manifest: {
-        name: 'Brain Training',
-        short_name: 'BrainApp',
-        description: 'Senior Brain Training App for care homes',
+        // T2 (owner 2026-12-08): the home-screen icon is labelled Rapha Rx.
+        name: 'Rapha Rx',
+        short_name: 'Rapha Rx',
+        description: 'Rapha Rx brain training',
+        id: '/',
         theme_color: '#2A66B8',
         background_color: '#F4F5F7',
         display: 'standalone',
@@ -23,10 +25,20 @@ export default defineConfig({
         // only defence there - see src/components/RotateDevice.tsx.
         orientation: 'portrait-primary',
         start_url: '/',
+        // Written by `npm run icons` (scripts/make-app-icons.mjs). Android offers to add
+        // the app to the home screen only when these exist.
         icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
+        // Lets a browser tab ask whether the icon is already on the home screen
+        // (navigator.getInstalledRelatedApps). It answers only on this origin, so on
+        // Previews the welcome page shows the add-to-home-screen steps instead.
+        related_applications: [
+          { platform: 'webapp', url: 'https://rapha-rx.vercel.app/manifest.webmanifest' },
+        ],
+        prefer_related_applications: false,
       },
       workbox: {
         navigateFallback: '/index.html',

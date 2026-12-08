@@ -51,6 +51,9 @@ Amplitude fields: `user_id` is the internal profile id (never changes, even when
 | `prescriber_changed` | "Recommended by" changes in Settings | `from`, `to` | resident | yes |
 | `app_error` | An uncaught error or rejected promise | `message`, `source`, `stack_head` (each cut to 300 characters) | resident if signed in, else device | yes |
 | `device_status` | App start, then once a day | `unsent`, `rejected`, `held`, `oldest_unsent_age_s`, `storage_used_mb`, `storage_quota_mb`, `persisted` | device | yes |
+| `home_screen_gate_shown` | The welcome page appears in a phone or tablet browser tab | `context`: `ios-browser`, `android-browser` or `in-app` | device | yes |
+| `home_screen_prompt_result` | The Android add-to-home-screen pop-up closes, or the button finds none | `outcome`: `accepted`, `dismissed` or `unavailable` | device | yes |
+| `app_installed` | Android reports the icon was added | none | device | yes |
 | `pp_trial_completed` | Picture Postcard trial ends | the game's own fields | resident | no, kept on the device |
 | `pp_trial_abandoned` | Picture Postcard trial left | the game's own fields | resident | no, kept on the device |
 | `pp_level_completed` | Picture Postcard level ends | the game's own fields | resident | no, kept on the device |

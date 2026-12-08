@@ -139,6 +139,17 @@ two together). Test profiles (five taps on the Splash version label) tag their p
 get the level jumper and the day shortcuts in a live build. Design:
 `docs/superpowers/specs/2026-12-02-round-data-outbox-design.md`.
 
+### Home-screen gate (`src/lib/install/`, since v1.51.0)
+On a phone or tablet the app runs only from its home-screen icon, named Rapha Rx (T2; spec
+`docs/superpowers/specs/2026-12-08-home-screen-gate-design.md`). On iPhone the icon keeps its own
+data apart from Safari's, so a browser-tab profile would be a second resident. `HomeScreenGate`
+(around `App` in `main.tsx`) shows `HomeScreenWelcome` on every path of a phone or tablet browser
+tab: Android's install pop-up (`installPrompt.ts`, captured before React mounts), picture steps,
+or "open in your browser" for in-app browsers. `launchContext.ts` decides where the app is open;
+a computer gets the app. There is no bypass in a deployed build (`?gate=off` works only in
+`npm run dev`), so to test a Preview on a phone, add its icon and make a test profile there.
+Icons come from `npm run icons`; `appIcons.test.ts` holds them to the manifest.
+
 ### Resident simulator (`src/lib/sim/`, since v1.48.0)
 Synthetic residents (Typical and MCI profiles, plus a perfect and a weak bot) play the six daily
 games headlessly through the games' own logic modules, the ladders, the movement rule and the
@@ -251,7 +262,8 @@ Every commit — including bug fixes — must include a version bump in `package
    before and after your change.
 2. **Test** — `npm test` must pass.
 3. **Build** — `npm run build` must complete without TypeScript or Vite errors.
-4. **Manual smoke test on localhost** — run `npm run dev` and verify:
+4. **Manual smoke test on localhost** — run `npm run dev` on a computer (a phone or phone
+   emulation gets the home-screen welcome page; add `?gate=off` in dev) and verify:
    - The affected game(s) or screen(s) work end-to-end.
    - Session resume still works (start a session, refresh the page, confirm the Resume button appears).
    - No console errors during normal gameplay.
