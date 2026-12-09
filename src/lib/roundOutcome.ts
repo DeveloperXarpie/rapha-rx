@@ -95,12 +95,12 @@ export function keepsLevelOnFail(gameId: string): boolean {
 /**
  * Whether this round moves the difficulty score. The plan-2 games move only on a clear
  * (a hold or a fail repeats the level); the others keep today's rule. Shopping List's
- * second trip never moves it.
+ * second trip and a helped round (T3) never move it.
  */
 export function shouldAdjustDifficulty(args: {
-  gameId: string; completed: boolean; outcome: RoundOutcome | undefined; secondTrip: boolean;
+  gameId: string; completed: boolean; outcome: RoundOutcome | undefined; secondTrip: boolean; helped: boolean;
 }): boolean {
-  if (args.secondTrip) return false;
+  if (args.secondTrip || args.helped) return false;
   if (!keepsLevelOnFail(args.gameId)) return true;
   return args.outcome === 'clear';
 }

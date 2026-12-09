@@ -25,7 +25,7 @@ export function levelForToday(todayRow: { level?: number; failStreak?: number } 
   return { level: todayRow?.level ?? 1, failStreak: todayRow?.failStreak ?? 0 };
 }
 
-/** A debug probe and Shopping List's second trip never move the ladder. */
-export function shouldMoveLadder(args: { debug: boolean; secondTrip: boolean }): boolean {
-  return !args.debug && !args.secondTrip;
+/** A debug probe, Shopping List's second trip and a helped round (T3) never move the ladder. */
+export function shouldMoveLadder(args: { debug: boolean; secondTrip: boolean; helped: boolean }): boolean {
+  return !args.debug && !args.secondTrip && !args.helped;
 }

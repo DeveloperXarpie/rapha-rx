@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { HEADER, HEADER_HIT, type Box } from './geometry';
 import { BTN_BACK, BTN_SOUND } from './sprites';
 import { CREAM, INK } from './cardStyle';
+import HelpPlate from '../../../components/HelpPlate';
 
 /**
  * The deck's header, drawn in canvas coordinates: a round back button, the cream
@@ -69,14 +70,17 @@ export default function Header({
             display: 'flex', justifyContent: 'center', pointerEvents: 'none',
           }}
         >
-          <span
-            style={{
-              fontSize: 30, fontWeight: 700, color: INK, lineHeight: 1,
-              background: 'rgba(255, 241, 218, .85)', borderRadius: 999, padding: '5px 18px',
-            }}
-          >
-            {levelLabel}
-          </span>
+          {/* The helper system's trigger (T3): 4 quick taps on the plate. */}
+          <HelpPlate badgeSize={36}>
+            <span
+              style={{
+                fontSize: 30, fontWeight: 700, color: INK, lineHeight: 1,
+                background: 'rgba(255, 241, 218, .85)', borderRadius: 999, padding: '5px 18px',
+              }}
+            >
+              {levelLabel}
+            </span>
+          </HelpPlate>
         </div>
       )}
 

@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../store';
 import { track } from '../lib/analytics';
 import { SCORING_VERSION } from '../lib/scoring/version';
-import { getPreviousSessionRounds, getRecentSessionRounds, getRounds } from '../lib/db';
+import { getAllRounds, getPreviousSessionRounds, getRecentSessionRounds, getRounds } from '../lib/db';
+import { isDecisionLogEnabled, logDecision } from '../lib/dev/decisionLog';
+import { explainSummary } from '../lib/dev/explain';
 import { SKILLS, YOUR_DOMAIN } from '../lib/gameSkills';
 import { CATEGORY_ORDER } from '../lib/sessionLedger';
 import {
@@ -50,6 +52,11 @@ export default function CategorySummary() {
       if (!live) return;
       const next = categorySummary(today, previous);
       setSummary(next);
+      if (isDecisionLogEnabled()) {
+        void getAllRounds(userId, session.date, cat)
+          .then((all) => logDecision('summary', `${cat}: ${explainSummary(next, all)}`))
+          .catch(() => {});
+      }
       void track('summary_viewed', {
         category: cat,
         scores: Object.fromEntries(next.rings.map((r) => [r.skill, r.score])),

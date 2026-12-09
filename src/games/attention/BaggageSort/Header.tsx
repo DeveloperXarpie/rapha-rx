@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { AMBER, AMBER_DEEP, GO, INK, PAPER, STOP } from './boardStyle';
 import { SAFE_X } from './geometry';
 import { LIVES } from './round';
+import HelpPlate from '../../../components/HelpPlate';
 
 /**
  * The board's header in canvas coordinates: back, three hearts over a progress strip with
@@ -119,14 +120,17 @@ export default function Header(p: HeaderProps) {
         }}
       >
         {p.levelLabel && (
-          <span
-            style={{
-              fontSize: 30, fontWeight: 700, color: INK, lineHeight: 1, padding: '6px 20px',
-              background: 'rgba(255, 247, 230, .85)', borderRadius: 999,
-            }}
-          >
-            {p.levelLabel}
-          </span>
+          // The helper system's trigger (T3): 4 quick taps on the plate.
+          <HelpPlate badgeSize={36}>
+            <span
+              style={{
+                fontSize: 30, fontWeight: 700, color: INK, lineHeight: 1, padding: '6px 20px',
+                background: 'rgba(255, 247, 230, .85)', borderRadius: 999,
+              }}
+            >
+              {p.levelLabel}
+            </span>
+          </HelpPlate>
         )}
         {p.message && (
           <div

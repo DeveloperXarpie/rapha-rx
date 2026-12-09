@@ -2,6 +2,8 @@ import { getDifficultyState, upsertDifficultyState, type DifficultyState } from 
 import { todayISO } from '../dates';
 import type { RoundOutcome } from '../roundOutcome';
 import { levelForToday, nextLevel } from './movement';
+import { logDecision } from '../dev/decisionLog';
+import { explainLadder } from '../dev/explain';
 
 /*
  * Dexie glue for the ladders. The rules are in movement.ts; this only reads and writes
@@ -37,7 +39,9 @@ export async function advanceLadder(
   userId: string, gameId: string, outcome: RoundOutcome, maxLevel: number, date: string,
 ): Promise<number> {
   const row = await dayRow(userId, gameId, date);
-  const next = nextLevel(levelForToday(row), outcome, maxLevel);
+  const before = levelForToday(row);
+  const next = nextLevel(before, outcome, maxLevel);
+  logDecision('ladder', `${gameId}: ${explainLadder(before, outcome, next, maxLevel)}`);
   await upsertDifficultyState({
     ...row, level: next.level, failStreak: next.failStreak, roundsPlayed: row.roundsPlayed + 1,
   });

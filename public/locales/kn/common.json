@@ -690,5 +690,6 @@
   "homeScreen.androidNoInstall": "\"Install\" ಅಥವಾ \"Add to home screen\" ಕಾಣುತ್ತಿಲ್ಲವೇ? ಮೊದಲು ಈ ಪುಟವನ್ನು Chrome ನಲ್ಲಿ ತೆರೆಯಿರಿ.",
   "homeScreen.openChrome": "Chrome ನಲ್ಲಿ ತೆರೆಯಿರಿ",
   "homeScreen.cantAdd": "ಸೇರಿಸಲು ಆಗುತ್ತಿಲ್ಲವೇ?",
-  "homeScreen.continueInBrowser": "ಬ್ರೌಸರ್‌ನಲ್ಲೇ ಮುಂದುವರಿಯಿರಿ"
+  "homeScreen.continueInBrowser": "ಬ್ರೌಸರ್‌ನಲ್ಲೇ ಮುಂದುವರಿಯಿರಿ",
+  "help.on": "ಸಹಾಯ ಆನ್"
 }

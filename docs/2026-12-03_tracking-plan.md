@@ -40,6 +40,7 @@ Amplitude fields: `user_id` is the internal profile id (never changes, even when
 | `category_started` | The first credited second of a category that day | `category` | resident | yes |
 | `round_started` | A game board appears | see Round fields | resident | yes, except level-jumper rounds |
 | `round_ended` | A round finishes, is left, or is found interrupted | see Round fields | resident | yes, except level-jumper rounds |
+| `help_started` | A helper taps the level plate 4 times; the rest of the round is helped | `round_id`, `game_id`, `ladder_level` or `score_level`, `round_seconds` (board seconds at the tap) | resident | yes, except level-jumper rounds |
 | `game_intro_exited` | Back from a game's intro or title screen | `game_id`, `screen`: `intro` or `title` | resident | yes |
 | `category_completed` | A category reaches its 10 minutes | `category`, `seconds_in_category`, `games_played` (list) | resident | yes |
 | `day_completed` | The third category completes | `games_played` (list) | resident | yes |
@@ -83,11 +84,14 @@ Amplitude fields: `user_id` is the internal profile id (never changes, even when
 | `completed_category` | yes/no | This round took the category past 10 minutes (the overrun is `category_seconds_after` − 600) |
 | `metrics_version`, `scoring_version` | number | Version of this game's metrics and of the scoring formulas |
 | `metrics_json` | text | The game's full metrics, for re-deriving scores |
+| `helped` | yes/no | A helper took over the round (4 taps on the level plate). Helped rounds are never scored, never move the level, and earn no board time after the tap |
+| `helped_at_s` | number | Board seconds into the round at the tap; only on helped rounds |
 | `m_<name>` | number, yes/no or short text | Each top-level metric as its own field, e.g. `m_first_try_correct` |
 
 ## Rules for analysis
 
 - Count residents' play with `bucket = core`, `end_state = finished`, `env = production`, `test_profile = false`.
+- Leave out `helped = true` rounds when judging a resident's own play. A `helped_at_s` close to the round's length means the taps came at the very end, for example on a result card.
 - Day charts use `ledger_date`. Set the Amplitude project time zone to Asia/Kolkata for everything else.
 - Weeks run Monday to Sunday, India time (care homes, 2026-12-08). The goal is three full sessions a week; every day may count.
 - Amplitude drops a repeated `insert_id` from the same device for 7 days only, so dedupe on `round_id`.

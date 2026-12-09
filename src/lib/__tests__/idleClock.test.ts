@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { IDLE_PAUSE_MS, isIdleSecond } from '../idleClock';
+import { IDLE_PAUSE_MS, boardClockRuns, isIdleSecond } from '../idleClock';
 
 /**
  * A board left untouched stops counting toward the category's ten minutes (owner,
@@ -18,5 +18,14 @@ describe('isIdleSecond', () => {
 
   it('counts a second right after a touch', () => {
     expect(isIdleSecond(0, false)).toBe(false);
+  });
+});
+
+describe('boardClockRuns', () => {
+  it('runs only when the round is not a probe, not paused and not helped', () => {
+    expect(boardClockRuns({ debug: false, paused: false, helped: false })).toBe(true);
+    expect(boardClockRuns({ debug: false, paused: false, helped: true })).toBe(false);
+    expect(boardClockRuns({ debug: true, paused: false, helped: false })).toBe(false);
+    expect(boardClockRuns({ debug: false, paused: true, helped: false })).toBe(false);
   });
 });

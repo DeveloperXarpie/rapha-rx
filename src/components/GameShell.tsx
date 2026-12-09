@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSessionContext } from '../session/SessionManager';
@@ -8,12 +8,18 @@ import { rotateGateShown, subscribeRotateGate } from '../lib/rotateGate';
 import { getGame } from '../lib/gameCatalog';
 import { UI_CLOSE_X } from '../lib/uiKit';
 import { BoardPaused } from '../lib/boardPaused';
-import { StudyPhase, isIdleSecond } from '../lib/idleClock';
+import { StudyPhase, boardClockRuns, isIdleSecond } from '../lib/idleClock';
+import { HelpMode } from '../lib/helpMode';
+import { registerHelpTap } from '../lib/helpTap';
+import HelpPlate from './HelpPlate';
 import { LeaveOutcome } from '../lib/leaveOutcome';
 import { uiPress } from '../lib/audio/uiSound';
 import SoundButton from './chrome/SoundButton';
 import { useAppStore } from '../store';
-import { shouldCompleteCategory } from '../lib/sessionLedger';
+import { CATEGORY_SESSION_SECONDS, creditsTime, shouldCompleteCategory } from '../lib/sessionLedger';
+import { isDecisionLogEnabled, logDecision, setLive } from '../lib/dev/decisionLog';
+import { explainNoMove, explainOutcome } from '../lib/dev/explain';
+import { getDifficultyState } from '../lib/db';
 import { shouldAdjustDifficulty, type RoundOutcome } from '../lib/roundOutcome';
 import { isLadderGame, ladderLength, LADDER_VERSION } from '../lib/ladders';
 import { shouldMoveLadder } from '../lib/ladders/movement';
@@ -176,7 +182,8 @@ export default function GameShell({
    * The category clock. Only board time counts toward a category's ten minutes
    * (FINAL_SPEC Q2, owner decision 2026-11-18): this shell is mounted only while a
    * board is on screen, and the clock also stops for the exit dialog, a hidden tab,
-   * the rotate screen and a debug probe. Change the rule here.
+   * the rotate screen, a debug probe and a helped round from the helper's tap
+   * (T3; boardClockRuns). Change the rule here.
    *
    * Idle pause (owner, 2026-12-03, launch plan B8): a second also does not count when
    * nobody has touched the board for 30 seconds, unless the game is in a study phase
@@ -196,14 +203,50 @@ export default function GameShell({
   // `paused` is the board's own pause (exit dialog, hidden tab, rotate screen), so the
   // clock and the round record stop together.
   const paused = showExitConfirm || hidden || rotated;
+  /*
+   * The helper system (T3, docs/superpowers/specs/2026-12-09-helper-system-design.md):
+   * 4 quick taps on the level plate hand the rest of this round to a helper. The state
+   * draws the H; the ref is what the round's end reads, so it is never a render behind.
+   */
+  const [helped, setHelped] = useState(false);
+  const helpedRef = useRef(false);
+  const helpTaps = useRef<number[]>([]);
+  /*
+   * The dev decision panel (docs/superpowers/specs/2026-12-09-dev-decision-panel-design.md):
+   * why the clock is or is not counting, logged only when the reason changes. A no-op
+   * outside dev mode. Per round, so a new round logs its first reason again.
+   */
+  const clockReason = useRef<string | null>(null);
+  const reportClock = useCallback((reason: string) => {
+    setLive({ clock: reason });
+    if (reason === clockReason.current) return;
+    clockReason.current = reason;
+    logDecision('clock', `${gameId}: ${reason}`);
+  }, [gameId]);
+  const runningReason = useCallback((): string => {
+    if (!creditsTime(gameCategory, useAppStore.getState().currentSession.categoriesCompleted)) {
+      return `no credit: ${gameCategory} is not the open category`;
+    }
+    if (isIdleSecond(Date.now() - lastTouchAt.current, studying.current)) return 'paused: idle 30 s without a touch';
+    return studying.current ? 'counting (study phase)' : 'counting';
+  }, [gameCategory]);
   useEffect(() => {
-    if (debug || paused) return;
+    if (!boardClockRuns({ debug, paused, helped })) {
+      reportClock(debug ? 'no credit: level jumper round'
+        : helped ? 'no credit: helped round'
+          : showExitConfirm ? 'paused: exit dialog'
+            : hidden ? 'paused: hidden tab'
+              : 'paused: rotate screen');
+      return;
+    }
+    reportClock(runningReason());
     const id = setInterval(() => {
+      reportClock(runningReason());
       if (isIdleSecond(Date.now() - lastTouchAt.current, studying.current)) return;
       creditSecond(gameId, gameCategory);
     }, 1000);
     return () => clearInterval(id);
-  }, [debug, paused, gameId, gameCategory, creditSecond]);
+  }, [debug, paused, helped, showExitConfirm, hidden, gameId, gameCategory, creditSecond, reportClock, runningReason]);
   // The day this round belongs to, for its level move: the visit's day, which
   // GameRouter's holdDay keeps past midnight.
   const roundDate = useRef(useAppStore.getState().currentSession.date);
@@ -214,6 +257,18 @@ export default function GameShell({
   const isRotationGame = getGame(gameId)?.marquee === true;
   const ownChrome = OWN_CHROME_GAMES.has(gameId);
   const [playBoxRef, anchor] = useBoardAnchor(isRotationGame, gameId);
+
+  // The panel's live strip: this round's game, level and today's fail streak (dev only).
+  useEffect(() => {
+    setLive({ game: gameId, level: ladderLevel !== undefined ? `ladder ${ladderLevel}` : difficultyScore !== undefined ? `score ${difficultyScore.toFixed(3)}` : undefined, failStreak: undefined });
+    const userId = useAppStore.getState().activeProfile?.userId;
+    if (isDecisionLogEnabled() && userId && ladderLevel !== undefined) {
+      void getDifficultyState(userId, gameId, roundDate.current)
+        .then((row) => setLive({ failStreak: row?.failStreak ?? 0 }))
+        .catch(() => {});
+    }
+    return () => setLive({ clock: 'no board' });
+  }, [gameId, ladderLevel, difficultyScore]);
 
   const levelLabel = ladderLevel !== undefined
     ? `Level ${ladderLevel}`
@@ -228,11 +283,25 @@ export default function GameShell({
     paused,
     isStudying: () => studying.current,
   });
-  const { countTouch } = round;
-  const onTouch = useCallback(() => {
+  const { countTouch, markHelped } = round;
+  const onTouch = useCallback((e: React.PointerEvent) => {
+    // A helper's taps on the level plate are not the resident's touches.
+    if (e.target instanceof Element && e.target.closest('[data-help-plate]')) return;
     lastTouchAt.current = Date.now();
     countTouch();
   }, [countTouch]);
+
+  /** A tap on the level plate. Once the round has ended, taps no longer count. */
+  const onPlateTap = useCallback(() => {
+    if (helpedRef.current || completedRef.current) return;
+    const next = registerHelpTap(helpTaps.current, Date.now());
+    helpTaps.current = next.taps;
+    if (!next.fire) return;
+    helpedRef.current = true;
+    setHelped(true);
+    markHelped();
+    logDecision('help', `${gameId}: help on about ${Math.round((Date.now() - startedAt.current) / 1000)} s into the round; no more credit, no level move, not scored`);
+  }, [markHelped, gameId]);
 
   async function handleLevelComplete(result: LevelResult) {
     /*
@@ -242,6 +311,13 @@ export default function GameShell({
      */
     if (completedRef.current) return;
     completedRef.current = true;
+    // First, so the judgment reads before the ladder line advanceLadder writes.
+    logDecision('round', `${gameId}: ${explainOutcome(gameId, result.metrics)}`);
+    const noMove = gameId === 'picture-postcard' ? 'postcard' as const
+      : debug ? 'debug' as const
+        : result.metrics.secondTrip === true ? 'secondTrip' as const
+          : helpedRef.current ? 'helped' as const : null;
+    if (noMove) logDecision('ladder', `${gameId}: ${explainNoMove(noMove)}`);
     const userId = profile?.userId;
     let newDifficultyScore: number | undefined;
 
@@ -263,7 +339,7 @@ export default function GameShell({
      * these games only on a clear.
      */
     if (ladderLevel !== undefined && isLadderGame(gameId)) {
-      if (userId && outcome && shouldMoveLadder({ debug, secondTrip })) {
+      if (userId && outcome && shouldMoveLadder({ debug, secondTrip, helped: helpedRef.current })) {
         newLevel = await advanceLadder(userId, gameId, outcome, ladderLength(gameId), roundDate.current);
         // The level just played, which is what "Level n reached" should mean.
         void recordLastLevel(userId, gameId, ladderLevel);
@@ -277,6 +353,7 @@ export default function GameShell({
       completed: result.completed,
       outcome: result.metrics.outcome as RoundOutcome | undefined,
       secondTrip: result.metrics.secondTrip === true,
+      helped: helpedRef.current,
     });
     if (userId && gameId !== 'picture-postcard' && !debug && adjust) {
       // Calculate performance ratio from metrics
@@ -308,6 +385,10 @@ export default function GameShell({
      * here, before anything completes it, and finishLevel acts on the same answer.
      */
     const crossed = willComplete();
+    if (!debug && creditsTime(gameCategory, useAppStore.getState().currentSession.categoriesCompleted)) {
+      const secs = useAppStore.getState().currentSession.secondsInCurrentCategory;
+      logDecision('category', `${gameCategory} at round end: ${secs} / ${CATEGORY_SESSION_SECONDS} s → ${crossed ? 'completes now' : 'next round'}`);
+    }
     await round.finish({
       completed: result.completed,
       outcome: result.metrics.outcome as string | undefined,
@@ -365,6 +446,8 @@ export default function GameShell({
     setShowExitConfirm(true);
   }
 
+  const helpMode = useMemo(() => ({ helped, tap: onPlateTap }), [helped, onPlateTap]);
+
   const leaveOutcome = useRef<RoundOutcome | null>(null);
   const reportLeave = useCallback((o: RoundOutcome) => { leaveOutcome.current = o; }, []);
 
@@ -372,8 +455,11 @@ export default function GameShell({
     uiPress();
     // Once a round: finishing one already moved the ladder.
     const left = leaveOutcome.current;
+    if (!completedRef.current) {
+      logDecision('round', `${gameId}: left with the X; ${left ? `counts as ${left.toUpperCase()} (game reported it)` : 'no outcome, no level move'}${left && helpedRef.current ? ', but helped: no level move' : ''}`);
+    }
     if (left && profile && isLadderGame(gameId) && !completedRef.current
-      && shouldMoveLadder({ debug, secondTrip: false })) {
+      && shouldMoveLadder({ debug, secondTrip: false, helped: helpedRef.current })) {
       completedRef.current = true;
       void advanceLadder(profile.userId, gameId, left, ladderLength(gameId), roundDate.current);
     }
@@ -414,6 +500,8 @@ export default function GameShell({
          */
         className={`relative flex-1 min-h-0 overflow-hidden flex flex-col ${isRotationGame ? '' : 'p-4'}`}
       >
+        {/* Around the overlay plate too, not only the board: the shell's plate reads it. */}
+        <HelpMode.Provider value={helpMode}>
         <LeaveOutcome.Provider value={reportLeave}>
         <StudyPhase.Provider value={reportStudy}>
         <BoardPaused.Provider value={paused}>
@@ -471,7 +559,7 @@ export default function GameShell({
               pointerEvents: 'none',
             }}
           >
-            <span className="shell-tag-plate">{levelLabel}</span>
+            <HelpPlate><span className="shell-tag-plate">{levelLabel}</span></HelpPlate>
           </div>
         )}
 
@@ -506,6 +594,7 @@ export default function GameShell({
             <img src={UI_CLOSE_X} alt="" aria-hidden="true" className="w-full h-full" draggable={false} />
           </button>
         )}
+        </HelpMode.Provider>
       </div>
 
       {/* Exit confirmation dialog */}

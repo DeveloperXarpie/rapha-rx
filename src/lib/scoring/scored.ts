@@ -6,7 +6,7 @@ import type { RoundRecord } from '../db';
  * before v6 it held only finished core rounds, which is why a missing field counts.
  */
 export function isScoredRound(r: RoundRecord): boolean {
-  return (r.bucket ?? 'core') === 'core' && (r.endState ?? 'finished') === 'finished';
+  return (r.bucket ?? 'core') === 'core' && (r.endState ?? 'finished') === 'finished' && r.helped !== true;
 }
 
 /** When a round ended: `endedAt` since v6, `at` on older rows. */

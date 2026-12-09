@@ -139,6 +139,10 @@ export interface RoundRecord {
   /** The round owner's prescriber and language, so a round ended later keeps them. */
   prescriberId?: string | null;
   language?: string | null;
+  /** A helper took over (T3: 4 taps on the level plate); never scored. */
+  helped?: boolean;
+  /** Board seconds into the round at the tap. */
+  helpedAtS?: number;
 }
 
 export type OutboxSendState = 'unsent' | 'sent' | 'rejected' | 'held';
@@ -383,6 +387,13 @@ export async function getRounds(
 }
 
 const byEnd = (a: RoundRecord, b: RoundRecord) => roundEnd(a) - roundEnd(b);
+
+/** Every round of the day in a category, scored or not: the dev decision panel's tally. */
+export async function getAllRounds(
+  userId: string, date: string, category: RoundRecord['category'],
+): Promise<RoundRecord[]> {
+  return appDb.roundLog.where('[userId+date+category]').equals([userId, date, category]).toArray();
+}
 
 /** Every scored round of the latest day before `beforeDate` that had rounds in this category. */
 export async function getPreviousSessionRounds(

@@ -690,5 +690,6 @@
   "homeScreen.androidNoInstall": "No \"Install\" or \"Add to home screen\"? Open this page in Chrome first.",
   "homeScreen.openChrome": "Open in Chrome",
   "homeScreen.cantAdd": "Can't add it?",
-  "homeScreen.continueInBrowser": "Continue in the browser"
+  "homeScreen.continueInBrowser": "Continue in the browser",
+  "help.on": "Help on"
 }

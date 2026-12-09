@@ -49,6 +49,10 @@ export interface RoundEndedProps extends RoundStartedProps {
   metrics_version: number;
   scoring_version: number;
   metrics_json: string;
+  /** A helper took over the round (T3). */
+  helped: boolean;
+  /** Board seconds into the round at the helper's tap. */
+  helped_at_s?: number;
   [metric: `m_${string}`]: number | boolean | string;
 }
 
@@ -59,6 +63,7 @@ export interface EventProps {
   category_started: { category: GameCategory };
   round_started: RoundStartedProps;
   round_ended: RoundEndedProps;
+  help_started: { round_id: string; game_id: string; ladder_level?: number; score_level?: number; round_seconds: number };
   game_intro_exited: { game_id: string; screen: 'intro' | 'title' };
   category_completed: { category: GameCategory; seconds_in_category: number; games_played: string[] };
   day_completed: { games_played: string[] };
@@ -97,6 +102,7 @@ export const EVENT_CATALOG: Record<EventName, { scope: Scope | 'either'; send: b
   category_started: { scope: 'resident', send: true },
   round_started: { scope: 'resident', send: true },
   round_ended: { scope: 'resident', send: true },
+  help_started: { scope: 'resident', send: true },
   game_intro_exited: { scope: 'resident', send: true },
   category_completed: { scope: 'resident', send: true },
   day_completed: { scope: 'resident', send: true },

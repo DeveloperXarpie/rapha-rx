@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { useAppStore } from '../store';
 import { getTelemetryContext } from '../lib/analytics';
 import { APP_VERSION, getInstallId } from '../lib/telemetry/env';
-import { closeRound, heartbeat, openRound, roundBucket, type RoundEnd } from '../lib/telemetry/rounds';
+import { closeRound, heartbeat, markRoundHelped, openRound, roundBucket, type RoundEnd } from '../lib/telemetry/rounds';
 import { isDayComplete } from '../lib/sessionLedger';
 import { isIdleSecond } from '../lib/idleClock';
 import { scoreToLevel } from '../lib/dynamicDifficulty';
@@ -36,7 +36,7 @@ interface Args {
   isStudying: () => boolean;
 }
 
-type Ending = Omit<RoundEnd, 'endedAt' | 'categorySecondsAfter' | 'boardSeconds' | 'idleSeconds' | 'touches'>;
+type Ending = Omit<RoundEnd, 'endedAt' | 'categorySecondsAfter' | 'boardSeconds' | 'idleSeconds' | 'touches' | 'helped' | 'helpedAtS'>;
 
 /**
  * Records one round (GameShell remounts per round): opens it when the board mounts,
@@ -53,6 +53,9 @@ export function useRoundRecord(a: Args) {
   // Calling this lets go of the round's Web Lock (see holdRoundLock).
   const releaseLock = useRef<() => void>(() => {});
   const args = useRef(a);
+  // The helper's tap (T3): the board second it came at, and the write that marks the row.
+  const helpedAt = useRef<number | null>(null);
+  const helpMarked = useRef<Promise<unknown>>(Promise.resolve());
 
   // Declared before the effect that opens the round, so it runs first and that effect
   // and the ticker read this render's values.
@@ -64,7 +67,9 @@ export function useRoundRecord(a: Args) {
   const end = useCallback(async (e: Ending) => {
     if (!opened.current) return;
     await opened.current;
+    await helpMarked.current;
     const c = counters.current;
+    const atS = helpedAt.current;
     await closeRound(roundId.current, {
       ...e,
       endedAt: Date.now(),
@@ -72,6 +77,8 @@ export function useRoundRecord(a: Args) {
       boardSeconds: c.board,
       idleSeconds: c.idle,
       touches: c.touches,
+      helped: atS !== null,
+      helpedAtS: atS ?? undefined,
     }, getTelemetryContext()).catch(() => false);
     releaseLock.current();
   }, []);
@@ -141,6 +148,19 @@ export function useRoundRecord(a: Args) {
     counters.current.lastTouch = Date.now();
   }, []);
 
+  /**
+   * A helper took over (T3). Marks the round once, at this board second; waits for the row
+   * to exist, so taps in the round's first moments still mark it.
+   */
+  const markHelped = useCallback(() => {
+    if (helpedAt.current !== null || !opened.current) return;
+    const atS = counters.current.board;
+    helpedAt.current = atS;
+    helpMarked.current = opened.current
+      .then(() => markRoundHelped(roundId.current, atS, getTelemetryContext()))
+      .catch(() => false);
+  }, []);
+
   /** The round ended normally. Awaited: the score card reads the round log next. */
   const finish = useCallback((e: Omit<Ending, 'endState'>) => end({ ...e, endState: 'finished' }), [end]);
 
@@ -149,5 +169,5 @@ export function useRoundRecord(a: Args) {
     void end({ endState: 'left', outcome, completedCategory: false });
   }, [end]);
 
-  return { countTouch, finish, leave };
+  return { countTouch, finish, leave, markHelped };
 }

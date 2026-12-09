@@ -78,6 +78,9 @@ export interface RoundEnd {
   boardSeconds: number;
   idleSeconds: number;
   touches: number;
+  /** A helper took over (T3); also on the row since the tap (markRoundHelped). */
+  helped?: boolean;
+  helpedAtS?: number;
 }
 
 /**
@@ -164,6 +167,8 @@ export async function closeRound(roundId: string, end: RoundEnd, ctx: TelemetryC
       boardSeconds: end.boardSeconds,
       idleSeconds: end.idleSeconds,
       touches: end.touches,
+      helped: end.helped ?? row.helped ?? false,
+      helpedAtS: end.helpedAtS ?? row.helpedAtS,
     };
     await appDb.roundLog.put(closed);
     const props: RoundEndedProps = {
@@ -183,6 +188,8 @@ export async function closeRound(roundId: string, end: RoundEnd, ctx: TelemetryC
       metrics_version: METRICS_VERSION[closed.gameId] ?? 1,
       scoring_version: SCORING_VERSION,
       metrics_json: JSON.stringify(metrics),
+      helped: closed.helped === true,
+      ...(closed.helpedAtS !== undefined ? { helped_at_s: closed.helpedAtS } : {}),
       ...flattenMetrics(metrics),
     };
     await enqueue({
@@ -194,6 +201,38 @@ export async function closeRound(roundId: string, end: RoundEnd, ctx: TelemetryC
       env: closed.env ?? ctx.env,
       props: { ...buildCommonProps(roundCtx(closed, ctx), 'resident'), ...props },
     }, { hold: closed.bucket === 'test' });
+    return true;
+  });
+}
+
+/**
+ * A helper took over this round (T3): marks the open row and queues `help_started` in one
+ * transaction, so a round recovered after a page death stays helped and the event never
+ * goes without the mark. The event carries the round's own day and resident and is held
+ * for a level-jumper round, like the round's own events. Returns false when the round is
+ * not open or already helped.
+ */
+export async function markRoundHelped(roundId: string, atS: number, ctx: TelemetryContext): Promise<boolean> {
+  return appDb.transaction('rw', appDb.roundLog, appDb.outbox, async () => {
+    const row = await appDb.roundLog.where('roundId').equals(roundId).first();
+    if (!row || row.endState !== 'open' || row.helped) return false;
+    await appDb.roundLog.update(row.id!, { helped: true, helpedAtS: atS });
+    await enqueue({
+      eventId: `${roundId}:help`,
+      name: 'help_started',
+      time: Date.now(),
+      userId: row.userId,
+      deviceId: row.installId ?? '',
+      env: row.env ?? ctx.env,
+      props: {
+        ...buildCommonProps(roundCtx(row, ctx), 'resident'),
+        round_id: roundId,
+        game_id: row.gameId,
+        ladder_level: row.ladderLevel,
+        score_level: row.scoreLevel,
+        round_seconds: atS,
+      },
+    }, { hold: row.bucket === 'test' });
     return true;
   });
 }

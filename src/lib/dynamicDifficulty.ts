@@ -1,11 +1,13 @@
 import { getDifficultyState, getYesterdayDifficultyState, upsertDifficultyState } from './db';
 import type { DifficultyState } from './db';
 import { todayISO } from './dates';
+import { logDecision } from './dev/decisionLog';
+import { explainScoreStep } from './dev/explain';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const PROMOTION_STEP = 0.05;
-const DEMOTION_STEP = 0.08;
+export const PROMOTION_STEP = 0.05;
+export const DEMOTION_STEP = 0.08;
 const DAILY_WARMUP_FACTOR = 0.8;  // returning users start at 80% of yesterday's peak
 
 // ─── Score → User-Friendly Level (1–10) ───────────────────────────────────────
@@ -72,6 +74,7 @@ export async function adjustDifficulty(
   }
 
   newScore = Math.max(0, Math.min(1, newScore));
+  logDecision('score', `${gameId}: ${explainScoreStep(state.score, performance, newScore)}`);
 
   const updated: DifficultyState = {
     ...state,

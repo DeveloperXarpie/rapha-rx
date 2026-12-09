@@ -139,6 +139,14 @@ two together). Test profiles (five taps on the Splash version label) tag their p
 get the level jumper and the day shortcuts in a live build. Design:
 `docs/superpowers/specs/2026-12-02-round-data-outbox-design.md`.
 
+### Dev decision panel (`src/lib/dev/`, since v1.53.0)
+In dev mode (`debugAllowed`: `npm run dev`, or a test profile in any build) a see-through panel on the right of a desktop
+window (DEV tab or Alt+Shift+D) shows the live clock and round and a log of every rule decision with its numbers: clock
+reasons, round judgments, ladder and score moves, category completion, day changes and holds, help, summary scores.
+The rule code writes with `logDecision` (a no-op outside dev mode); the text comes from the tested `explain.ts`. The
+game's own `metrics.outcome` is the truth; a rule that disagrees prints MISMATCH. Spec:
+`docs/superpowers/specs/2026-12-09-dev-decision-panel-design.md`.
+
 ### Home-screen gate (`src/lib/install/`, since v1.51.0)
 On a phone or tablet the app runs only from its home-screen icon, named Rapha Rx (T2; spec
 `docs/superpowers/specs/2026-12-08-home-screen-gate-design.md`). On iPhone the icon keeps its own
@@ -172,6 +180,11 @@ Each game has a `DifficultyState` record (score 0.0–1.0) per user per day. `ge
 - **Content generation** — most games have a generator in `src/lib/contentGenerators/` that takes difficulty params and returns randomised content. Called once per round (keyed by `gameKey`).
 - **Game interface** — every game component receives `{ levelConfig: LevelConfig, onLevelComplete: (result: LevelResult) => void, generatedContent? }`. Call `onLevelComplete` with `completed`, `durationSeconds`, and a `metrics` object. Metrics must match what `computePerformanceRatio` expects for that `gameId`.
 - **Round outcome** (`src/lib/roundOutcome.ts`, since v1.37.0) - Shopping List, Spot Focus, Tiffin Time, Station Master and Baggage Sort judge each round clear / hold / fail on their own measure (Station Master: first-tap share, clear at 0.75, fail under 0.5; Baggage Sort: fail when its 3 lives run out, clear at 0.8 of bags right first time). A fail shows Replay on the game's round-end card; these five move difficulty only on a clear (hold and fail keep the level). Garden Keeper keeps the old step-down. Shopping List's second trip (`MarketMemory/secondTrip.ts`) runs when Memory completes during a visit of 2+ rounds; `GameRouter` passes each round a `visit` (`{ id, round }`).
+- **Helper system** (T3, since v1.52.0; spec `docs/superpowers/specs/2026-12-09-helper-system-design.md`) - 4 taps
+  within 2 s on a round's level plate (`HelpPlate`, `helpTap.ts`) hand the rest of that round to a helper: an H shows,
+  board time stops (`boardClockRuns`), the level does not move, the round is marked `helped` in `roundLog` and left out
+  of scores (`isScoredRound`), and `help_started` is queued with the mark (`markRoundHelped`). Picture Postcard has no
+  help (it draws its own level).
 - **GameShell** (`src/components/GameShell.tsx`) — wraps every game; handles the exit confirmation, calls `adjustDifficulty`, fires analytics, runs the board-time ticker, and decides whether the level completes its category or the next round starts.
 
 ### Games by category

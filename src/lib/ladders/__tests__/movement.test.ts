@@ -30,9 +30,10 @@ describe('levelForToday (X2: restart each day)', () => {
 });
 
 describe('shouldMoveLadder', () => {
-  it('moves on an ordinary round', () => expect(shouldMoveLadder({ debug: false, secondTrip: false })).toBe(true));
+  it('never moves a helped round (T3)', () => expect(shouldMoveLadder({ debug: false, secondTrip: false, helped: true })).toBe(false));
+  it('moves on an ordinary round', () => expect(shouldMoveLadder({ debug: false, secondTrip: false, helped: false })).toBe(true));
   it('never moves on a debug probe or a second trip', () => {
-    expect(shouldMoveLadder({ debug: true, secondTrip: false })).toBe(false);
-    expect(shouldMoveLadder({ debug: false, secondTrip: true })).toBe(false);
+    expect(shouldMoveLadder({ debug: true, secondTrip: false, helped: false })).toBe(false);
+    expect(shouldMoveLadder({ debug: false, secondTrip: true, helped: false })).toBe(false);
   });
 });

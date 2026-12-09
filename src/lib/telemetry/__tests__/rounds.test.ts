@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { appDb } from '../../db';
 import { isScoredRound } from '../../scoring/scored';
 import {
-  roundBucket, flattenMetrics, openRound, heartbeat, closeRound, recoverOpenRounds,
+  roundBucket, flattenMetrics, openRound, heartbeat, closeRound, recoverOpenRounds, markRoundHelped,
   METRICS_VERSION, type RoundStart, type RoundEnd,
 } from '../rounds';
 import { SCORING_VERSION } from '../../scoring/version';
@@ -121,5 +121,67 @@ describe('recoverOpenRounds', () => {
     const other = { ...ctx, userId: 'u2', prescriberId: 'joshi-mark', language: 'hi' };
     await recoverOpenRounds(other);
     expect((await appDb.outbox.get('r1'))?.props).toMatchObject({ prescriber_id: 'dr-anita-rao', language: 'kn' });
+  });
+});
+
+/** T3 helper system: a helped round is marked, sent as helped and never scored. */
+describe('helped rounds', () => {
+  const helpEvents = async () => (await appDb.outbox.toArray()).filter((e) => e.name === 'help_started');
+
+  it('close carries helped from the end', async () => {
+    await openRound(start(), ctx);
+    await closeRound('r1', end({ helped: true, helpedAtS: 12 }), ctx);
+    const row = await appDb.roundLog.where('roundId').equals('r1').first();
+    expect(row).toMatchObject({ helped: true, helpedAtS: 12 });
+    expect(isScoredRound(row!)).toBe(false);
+    expect((await appDb.outbox.get('r1'))?.props).toMatchObject({ helped: true, helped_at_s: 12 });
+  });
+
+  it('sends an unhelped round with helped false', async () => {
+    await openRound(start(), ctx);
+    await closeRound('r1', end(), ctx);
+    const props = (await appDb.outbox.get('r1'))!.props;
+    expect(props.helped).toBe(false);
+    expect('helped_at_s' in props && props.helped_at_s !== undefined).toBe(false);
+  });
+
+  it('keeps a recovered helped round helped', async () => {
+    await openRound(start(), ctx);
+    expect(await markRoundHelped('r1', 7, ctx)).toBe(true);
+    await recoverOpenRounds(ctx);
+    expect(await appDb.roundLog.where('roundId').equals('r1').first()).toMatchObject({ helped: true, helpedAtS: 7 });
+    expect((await appDb.outbox.get('r1'))?.props).toMatchObject({ helped: true, helped_at_s: 7 });
+  });
+
+  it('leaves a closed round alone', async () => {
+    await openRound(start(), ctx);
+    await closeRound('r1', end(), ctx);
+    expect(await markRoundHelped('r1', 7, ctx)).toBe(false);
+    expect((await appDb.roundLog.where('roundId').equals('r1').first())?.helped).toBe(false);
+    expect(await helpEvents()).toEqual([]);
+  });
+
+  it('marks once', async () => {
+    await openRound(start(), ctx);
+    expect(await markRoundHelped('r1', 7, ctx)).toBe(true);
+    expect(await markRoundHelped('r1', 9, ctx)).toBe(false);
+    expect((await appDb.roundLog.where('roundId').equals('r1').first())?.helpedAtS).toBe(7);
+    expect(await helpEvents()).toHaveLength(1);
+  });
+
+  it("queues help_started with the round's own context", async () => {
+    await openRound(start({ date: '2026-12-03' }), ctx);
+    await markRoundHelped('r1', 7, { ...ctx, ledgerDate: '2026-12-04' });
+    const [ev] = await helpEvents();
+    expect(ev.sendState).toBe('unsent');
+    expect(ev.props).toMatchObject({
+      round_id: 'r1', game_id: 'train-yard', ladder_level: 3, round_seconds: 7, ledger_date: '2026-12-03', scope: 'resident',
+    });
+  });
+
+  it("holds a level-jumper round's help_started on the device", async () => {
+    await openRound(start({ bucket: 'test' }), ctx);
+    await markRoundHelped('r1', 7, ctx);
+    expect((await helpEvents()).map((e) => e.sendState)).toEqual(['held']);
   });
 });

@@ -5,6 +5,7 @@ import { upsertSessionState, upsertUserProfile, getSessionState } from '../lib/d
 import type { GameCategory, Language, TextSize } from '../styles/tokens';
 import { todayISO } from '../lib/dates';
 import { track } from '../lib/analytics';
+import { logDecision } from '../lib/dev/decisionLog';
 import {
   CATEGORY_ORDER, activeCategory, completeCategory, creditsTime, freshSession, isDayComplete,
   normalizeSession, rolloverDue, type LedgerSession,
@@ -72,6 +73,9 @@ const defaultSettings: UserSettings = {
 /** Board seconds between Dexie writes; localStorage (Zustand persist) gets every tick. */
 const PERSIST_EVERY_SECONDS = 10;
 
+/** The dev decision log says a held day once per hold (ensureToday runs every second). */
+let heldLogged = false;
+
 // Helper — persist session to Dexie (called from actions, not part of interface)
 // Returns the write promise so callers that need the write to land before reading
 // back (the dev helpers) can await it. Normal actions ignore it.
@@ -109,6 +113,8 @@ export const useAppStore = create<AppState>()(
       const withCompleted = (prev: CurrentSession, category: GameCategory): CurrentSession | null => {
         const completed = completeCategory(prev.categoriesCompleted, category);
         if (completed === prev.categoriesCompleted) return null;
+        const opens = activeCategory(completed);
+        logDecision('category', `${category} completed at ${prev.secondsInCurrentCategory} s; ${opens ? `${opens} unlocked` : 'day complete'}`);
         return {
           ...prev,
           categoriesCompleted: completed,
@@ -132,8 +138,10 @@ export const useAppStore = create<AppState>()(
         });
 
         const today = todayISO();
+        const before = get().currentSession.date;
         const existing = await getSessionState(profile.userId, today);
         set({ currentSession: normalizeSession(existing, today) });
+        if (before !== today) logDecision('day', `signed in: day ${before} → ${today}`);
       },
 
       clearProfile: () => {
@@ -145,8 +153,14 @@ export const useAppStore = create<AppState>()(
 
       ensureToday: () => {
         const today = todayISO();
-        if (rolloverDue(get().currentSession.date, today, get().dayHeld)) {
+        const date = get().currentSession.date;
+        if (rolloverDue(date, today, get().dayHeld)) {
+          logDecision('day', `new day ${date} → ${today}: fresh session, Memory open`);
           void commit(freshSession(today));
+        } else if (date !== today && get().dayHeld && !heldLogged) {
+          // Runs every credited second, so said once per hold.
+          heldLogged = true;
+          logDecision('day', `midnight passed (${today}); a game visit holds ${date} until Home`);
         }
       },
 
@@ -159,6 +173,7 @@ export const useAppStore = create<AppState>()(
       },
 
       releaseDay: () => {
+        heldLogged = false;
         set({ dayHeld: false });
         get().ensureToday();
       },
@@ -281,6 +296,8 @@ export const useAppStore = create<AppState>()(
        */
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;
+        const saved = p.currentSession?.date;
+        if (saved && saved !== todayISO()) logDecision('day', `app opened: saved day ${saved} → ${todayISO()}, fresh session`);
         return {
           ...current,
           ...p,

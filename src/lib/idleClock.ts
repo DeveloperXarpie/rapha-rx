@@ -14,6 +14,15 @@ export function isIdleSecond(msSinceTouch: number, studying: boolean): boolean {
   return !studying && msSinceTouch > IDLE_PAUSE_MS;
 }
 
+/**
+ * Whether the category clock runs this second, before the idle check: not for a level-jumper
+ * probe, not while the board is paused (exit dialog, hidden tab, rotate screen) and not once
+ * a helper has taken over the round (T3 helper system).
+ */
+export function boardClockRuns(a: { debug: boolean; paused: boolean; helped: boolean }): boolean {
+  return !a.debug && !a.paused && !a.helped;
+}
+
 /** GameShell provides this; a game reports whether it is in a study phase. */
 export const StudyPhase = createContext<(active: boolean) => void>(() => {});
 

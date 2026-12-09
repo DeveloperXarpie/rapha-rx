@@ -10,6 +10,10 @@ import { track } from './lib/analytics';
 import App from './App';
 import AppBootGate from './components/AppBootGate';
 import HomeScreenGate from './components/HomeScreenGate';
+import DecisionPanel from './components/dev/DecisionPanel';
+import { useAppStore } from './store';
+import { debugAllowed } from './lib/debugLevels';
+import { setDecisionLogEnabled } from './lib/dev/decisionLog';
 
 // Apply stored text size preference before paint
 const stored = localStorage.getItem('brain-training-store');
@@ -31,6 +35,13 @@ captureInstallPrompt(window, () => void track('app_installed', {}));
 registerAppUpdates();
 startProfileMirror();
 
+// The dev decision panel's log: on before the first render, so the app's first decisions
+// are kept, and following the signed-in profile (a test profile turns it on in any build).
+setDecisionLogEnabled(debugAllowed(useAppStore.getState().activeProfile));
+useAppStore.subscribe((s, prev) => {
+  if (s.activeProfile !== prev.activeProfile) setDecisionLogEnabled(debugAllowed(s.activeProfile));
+});
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Suspense fallback={
@@ -43,6 +54,7 @@ createRoot(document.getElementById('root')!).render(
           <App />
         </HomeScreenGate>
       </AppBootGate>
+      <DecisionPanel />
     </Suspense>
   </StrictMode>,
 );
