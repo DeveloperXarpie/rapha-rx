@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BAG_PX, LANES, MIN_BAG_GAP_PX, laneAt } from '../geometry';
+import { BAG_PX, CANVAS_W, HEADER_X, LANES, MIN_BAG_GAP_PX, SAFE_X, laneAt } from '../geometry';
 
 describe('laneAt', () => {
   it('finds the lane under a point', () => {
@@ -26,4 +26,14 @@ describe('lanes', () => {
   });
   it('asks for at least a Large bag of belt between bags', () =>
     expect(MIN_BAG_GAP_PX).toBeGreaterThan(BAG_PX[3].w));
+});
+
+describe('safe band (QC #19)', () => {
+  it('keeps the outer lanes whole: their rails and bins run to the art edges', () => {
+    expect(SAFE_X).toEqual([0, CANVAS_W]);
+  });
+  it('keeps the header buttons inside the board', () => {
+    expect(HEADER_X[0]).toBeGreaterThanOrEqual(SAFE_X[0]);
+    expect(HEADER_X[1]).toBeLessThanOrEqual(SAFE_X[1]);
+  });
 });

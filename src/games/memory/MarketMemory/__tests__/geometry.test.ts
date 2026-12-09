@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   CANVAS_H, CANVAS_W, CAPTION, CAPTION_CLEARANCE, CART, CLIPBOARD, COL_X, CRATE_H,
-  CRATE_TOP_CLEARANCE, CRATE_W, DONE_BTN, HUD_H, INTERIOR_X, PLANK_Y, READY_BTN,
-  ROW_Y, SHELF_COLS, SHELF_ROWS, crateBox,
+  CRATE_TOP_CLEARANCE, CRATE_W, DONE_BTN, HINT_BTN, HUD_H, INTERIOR_X, PLANK_Y, READY_BTN,
+  ROW_Y, SAFE_X, SHELF_COLS, SHELF_ROWS, crateBox,
 } from '../geometry';
 import { CRATE_COUNT } from '../round';
 
@@ -104,5 +104,12 @@ describe('furniture below the shelf', () => {
 
   it('does not let the cart overlap the DONE button', () => {
     expect(DONE_BTN.top).toBeGreaterThanOrEqual(CART.top + CART.height);
+  });
+});
+
+describe('hint button (QC #13)', () => {
+  it('stays inside the band a phone never crops, count badge included', () => {
+    expect(HINT_BTN.left).toBeGreaterThanOrEqual(SAFE_X[0]);
+    expect(HINT_BTN.left + HINT_BTN.width).toBeLessThanOrEqual(SAFE_X[1]);
   });
 });

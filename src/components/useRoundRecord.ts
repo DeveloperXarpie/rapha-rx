@@ -5,7 +5,7 @@ import { getTelemetryContext } from '../lib/analytics';
 import { APP_VERSION, getInstallId } from '../lib/telemetry/env';
 import { closeRound, heartbeat, markRoundHelped, openRound, roundBucket, type RoundEnd } from '../lib/telemetry/rounds';
 import { isDayComplete } from '../lib/sessionLedger';
-import { isIdleSecond } from '../lib/idleClock';
+import type { IdleTimer } from '../lib/idleClock';
 import { scoreToLevel } from '../lib/dynamicDifficulty';
 import type { GameCategory } from '../styles/tokens';
 import type { GameVisit } from '../games/types';
@@ -32,8 +32,8 @@ interface Args {
   visit?: GameVisit;
   /** The board is not being played: exit dialog, hidden tab or rotate screen. */
   paused: boolean;
-  /** The game is in a study phase, where not touching is expected (idleClock.ts). */
-  isStudying: () => boolean;
+  /** The round's idle measure, shared with the category clock (idleClock.ts). */
+  idle: IdleTimer;
 }
 
 type Ending = Omit<RoundEnd, 'endedAt' | 'categorySecondsAfter' | 'boardSeconds' | 'idleSeconds' | 'touches' | 'helped' | 'helpedAtS'>;
@@ -46,8 +46,7 @@ type Ending = Omit<RoundEnd, 'endedAt' | 'categorySecondsAfter' | 'boardSeconds'
 export function useRoundRecord(a: Args) {
   const roundId = useRef(uuidv4());
   const opened = useRef<Promise<void> | null>(null);
-  // lastTouch is set when the board mounts; the first seconds of a round are not idle.
-  const counters = useRef({ board: 0, idle: 0, touches: 0, lastTouch: 0 });
+  const counters = useRef({ board: 0, idle: 0, touches: 0 });
   const pausedRef = useRef(a.paused);
   const pendingInterrupt = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Calling this lets go of the round's Web Lock (see holdRoundLock).
@@ -91,7 +90,6 @@ export function useRoundRecord(a: Args) {
       pendingInterrupt.current = null;
     }
     if (!opened.current) {
-      counters.current.lastTouch = Date.now();
       const { activeProfile, currentSession } = useAppStore.getState();
       const x = args.current;
       if (activeProfile) {
@@ -127,7 +125,7 @@ export function useRoundRecord(a: Args) {
       if (pausedRef.current || document.visibilityState !== 'visible') return;
       const c = counters.current;
       c.board += 1;
-      if (isIdleSecond(Date.now() - c.lastTouch, args.current.isStudying())) c.idle += 1;
+      if (args.current.idle.isIdle(Date.now())) c.idle += 1;
       if (c.board % HEARTBEAT_EVERY_S === 0) {
         void heartbeat(roundId.current, { now: Date.now(), boardSeconds: c.board, idleSeconds: c.idle, touches: c.touches })
           .catch(() => {});
@@ -145,7 +143,6 @@ export function useRoundRecord(a: Args) {
 
   const countTouch = useCallback(() => {
     counters.current.touches += 1;
-    counters.current.lastTouch = Date.now();
   }, []);
 
   /**

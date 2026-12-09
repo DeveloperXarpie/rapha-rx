@@ -6,9 +6,9 @@
  */
 import type { BaggageSortParams } from '../../../lib/dynamicDifficulty';
 import {
-  BAG_PX, BELT_END, BELT_Y, BIN_Y, CANVAS_W, LANES, LANE_SCALE, LANE_TOP, laneAt, type Size,
+  BAG_PX, BELT_END, BELT_Y, BIN_Y, CANVAS_W, LANES, LANE_TOP, laneAt, type Size,
 } from './geometry';
-import { isFull, laneX, stopY } from './lanes';
+import { isFull, laneScale, laneX, stopY } from './lanes';
 import { BOUNCE, G, MAX_DT, bounce, launch, springs, step, type Body } from './physics';
 import {
   SIZES_IN_PLAY, binned, createRound, drop, reachEnd, roundMetrics, type BagSpec, type BaggageSortMetrics,
@@ -206,7 +206,7 @@ export function createSim(
     const ty = clamp(b.body.y, LANE_TOP, Math.min(stop, BELT_END - 10));
     if (reduced) {
       b.state = 'lane';
-      b.scale = LANE_SCALE;
+      b.scale = laneScale(lane);
       b.body = { ...b.body, x: laneX(lane, ty), y: ty, vx: 0, vy: 0 };
       ev.thud(b.size, 0.55, true);
     } else {
@@ -238,7 +238,7 @@ export function createSim(
     b.body.rot += b.body.vrot * dt;
     b.body.vrot *= 0.9;
     b.t -= dt;
-    b.scale = ease(b.scale, b.state === 'enter' ? LANE_SCALE : 1, 10, dt);
+    b.scale = ease(b.scale, b.state === 'enter' ? laneScale(b.size) : 1, 10, dt);
     if (b.t > 0) return;
     const landed = bounce({ ...b.body, x: b.tx, y: b.ty }, b.ty, BOUNCE.belt);
     b.body = landed.body;
@@ -270,7 +270,7 @@ export function createSim(
       }
     }
     b.body.x = ease(b.body.x, laneX(b.size, b.body.y), 12, dt);
-    b.scale = ease(b.scale, LANE_SCALE, 10, dt);
+    b.scale = ease(b.scale, laneScale(b.size), 10, dt);
     settle(b, dt);
     if (k !== 0 || b.body.y < BELT_END - 0.5) return;
     if (reduced) {

@@ -12,7 +12,7 @@ import {
   bubbleCentreX, bubbleWidth, CANVAS_H, CANVAS_W, CARD_BTN_DY, CARD_BTN_H, CARD_H,
   CARD_IMG_DY, CARD_IMG_H, CARD_NAME_DY, CARD_NAME_H, CARD_PAD, CARD_W, cardX, cardY,
   COOK_BAR_H, COOK_BAR_W, FACE_BOTTOM_Y, FACE_H, FACE_TOP_Y,
-  faceCentreX, GROUND, GUEST_CHIP_H, GUEST_CHIP_Y, GUEST_DIAL, GUEST_FONT,
+  faceCentreX, GROUND, GUEST_CHIP_H, GUEST_DIAL, GUEST_FONT, guestChipTop,
   HUD_LEFT_X, PATIENCE_BAR_H, patienceBarWidth,
   SAFE_X, TRAY_H, TRAY_W, TRAY_X, TRAY_Y,
 } from './geometry';
@@ -33,6 +33,7 @@ import { useGameSound } from '../../../lib/audio/useGameSound';
 import { uiPress } from '../../../lib/audio/uiSound';
 import { ServeTheGuestsStyles } from './styles';
 import StageBackdrop from '../../../components/chrome/StageBackdrop';
+import RoundOverMark from '../../../components/RoundOverMark';
 
 // ─── Params ───────────────────────────────────────────────────────────────────
 
@@ -281,10 +282,10 @@ export default function ServeTheGuests({ levelConfig, onLevelComplete, reducedMo
               />
             ))}
 
-            {/* Guests remaining, hanging under GameShell's level badge. */}
+            {/* Guests remaining, under GameShell's sound button. */}
             <div
               style={{
-                position: 'absolute', left: HUD_LEFT_X, top: GUEST_CHIP_Y,
+                position: 'absolute', left: HUD_LEFT_X, top: guestChipTop(stage.scale),
                 height: GUEST_CHIP_H, display: 'flex', alignItems: 'center', gap: 9,
                 padding: '0 16px 0 7px', borderRadius: GUEST_CHIP_H / 2,
                 background: 'rgba(255,247,224,.92)', border: `1px solid ${COLOURS.goldBorder}`,
@@ -312,6 +313,7 @@ export default function ServeTheGuests({ levelConfig, onLevelComplete, reducedMo
               </span>
             </div>
 
+            {state.done && <RoundOverMark />}
             {state.done && (
               <div
                 style={{

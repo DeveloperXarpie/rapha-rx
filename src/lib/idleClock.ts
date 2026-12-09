@@ -15,6 +15,40 @@ export function isIdleSecond(msSinceTouch: number, studying: boolean): boolean {
 }
 
 /**
+ * The one idle measure for a round, shared by the category clock and the round record.
+ * The 30 s run from the last moment the board asked for a touch: the last touch, the
+ * end of a study phase, or the end of a pause (exit dialog, hidden tab, rotate screen).
+ * Counting from the last touch alone (QC bug 1) stopped the clock 15 s after Station
+ * Master's study and hold, and kept it stopped after a long exit dialog until a tap.
+ */
+export class IdleTimer {
+  private since = 0;
+  private studying = false;
+
+  touch(now: number): void {
+    this.since = now;
+  }
+
+  setStudying(active: boolean, now: number): void {
+    if (this.studying && !active) this.since = now;
+    this.studying = active;
+  }
+
+  /** A pause ended. */
+  resume(now: number): void {
+    this.since = now;
+  }
+
+  isStudying(): boolean {
+    return this.studying;
+  }
+
+  isIdle(now: number): boolean {
+    return isIdleSecond(now - this.since, this.studying);
+  }
+}
+
+/**
  * Whether the category clock runs this second, before the idle check: not for a level-jumper
  * probe, not while the board is paused (exit dialog, hidden tab, rotate screen) and not once
  * a helper has taken over the round (T3 helper system).

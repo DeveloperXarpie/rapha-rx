@@ -8,7 +8,7 @@ import { rotateGateShown, subscribeRotateGate } from '../lib/rotateGate';
 import { getGame } from '../lib/gameCatalog';
 import { UI_CLOSE_X } from '../lib/uiKit';
 import { BoardPaused } from '../lib/boardPaused';
-import { StudyPhase, boardClockRuns, isIdleSecond } from '../lib/idleClock';
+import { IdleTimer, StudyPhase, boardClockRuns } from '../lib/idleClock';
 import { HelpMode } from '../lib/helpMode';
 import { registerHelpTap } from '../lib/helpTap';
 import HelpPlate from './HelpPlate';
@@ -26,11 +26,12 @@ import { shouldMoveLadder } from '../lib/ladders/movement';
 import { advanceLadder } from '../lib/ladders/store';
 import { useRoundRecord } from './useRoundRecord';
 import Popup from './chrome/Popup';
-import type { GameVisit, LevelConfig } from '../games/types';
+import type { BoardChrome, GameVisit, LevelConfig } from '../games/types';
 import { needsSecondTrip, requestSecondTrip } from '../games/memory/MarketMemory/secondTrip';
 import { gardenKeeperPerformance } from '../games/attention/GardenKeeper/model';
 import { marketMemoryPerformance } from '../games/memory/MarketMemory/performance';
 import { spotFocusPerformance } from '../games/attention/SpotFocus/timing';
+import { RoundOver } from '../lib/roundOver';
 
 export interface LevelResult {
   levelId: string;
@@ -196,10 +197,10 @@ export default function GameShell({
    * shell re-renders often, and an unstable dependency would restart the
    * interval before it ever fired.
    */
-  const lastTouchAt = useRef(0);
-  const studying = useRef(false);
-  const reportStudy = useCallback((active: boolean) => { studying.current = active; }, []);
-  useEffect(() => { lastTouchAt.current = Date.now(); }, []);
+  // One idle measure for the clock and the round record (idleClock.ts, QC bug 1).
+  const [idle] = useState(() => new IdleTimer());
+  const reportStudy = useCallback((active: boolean) => { idle.setStudying(active, Date.now()); }, [idle]);
+  useEffect(() => { idle.touch(Date.now()); }, [idle]);
   // `paused` is the board's own pause (exit dialog, hidden tab, rotate screen), so the
   // clock and the round record stop together.
   const paused = showExitConfirm || hidden || rotated;
@@ -227,9 +228,17 @@ export default function GameShell({
     if (!creditsTime(gameCategory, useAppStore.getState().currentSession.categoriesCompleted)) {
       return `no credit: ${gameCategory} is not the open category`;
     }
-    if (isIdleSecond(Date.now() - lastTouchAt.current, studying.current)) return 'paused: idle 30 s without a touch';
-    return studying.current ? 'counting (study phase)' : 'counting';
-  }, [gameCategory]);
+    if (idle.isIdle(Date.now())) return 'paused: idle 30 s without a touch';
+    return idle.isStudying() ? 'counting (study phase)' : 'counting';
+  }, [gameCategory, idle]);
+  // A pause (exit dialog, hidden tab, rotate screen) is not the resident ignoring the
+  // board: the 30 s start again when it ends. Before the clock's effect, so
+  // the clock reads the restarted timer.
+  const wasPaused = useRef(paused);
+  useEffect(() => {
+    if (wasPaused.current && !paused) idle.resume(Date.now());
+    wasPaused.current = paused;
+  }, [paused, idle]);
   useEffect(() => {
     if (!boardClockRuns({ debug, paused, helped })) {
       reportClock(debug ? 'no credit: level jumper round'
@@ -242,11 +251,11 @@ export default function GameShell({
     reportClock(runningReason());
     const id = setInterval(() => {
       reportClock(runningReason());
-      if (isIdleSecond(Date.now() - lastTouchAt.current, studying.current)) return;
+      if (idle.isIdle(Date.now())) return;
       creditSecond(gameId, gameCategory);
     }, 1000);
     return () => clearInterval(id);
-  }, [debug, paused, helped, showExitConfirm, hidden, gameId, gameCategory, creditSecond, reportClock, runningReason]);
+  }, [debug, paused, helped, showExitConfirm, hidden, gameId, gameCategory, creditSecond, reportClock, runningReason, idle]);
   // The day this round belongs to, for its level move: the visit's day, which
   // GameRouter's holdDay keeps past midnight.
   const roundDate = useRef(useAppStore.getState().currentSession.date);
@@ -281,15 +290,15 @@ export default function GameShell({
     gameId, gameCategory, debug, ladderLevel, ladderVersion: LADDER_VERSION, difficultyScore, visit,
     // The same pause as the board: exit dialog, hidden tab, rotate screen.
     paused,
-    isStudying: () => studying.current,
+    idle,
   });
   const { countTouch, markHelped } = round;
   const onTouch = useCallback((e: React.PointerEvent) => {
     // A helper's taps on the level plate are not the resident's touches.
     if (e.target instanceof Element && e.target.closest('[data-help-plate]')) return;
-    lastTouchAt.current = Date.now();
+    idle.touch(Date.now());
     countTouch();
-  }, [countTouch]);
+  }, [countTouch, idle]);
 
   /** A tap on the level plate. Once the round has ended, taps no longer count. */
   const onPlateTap = useCallback(() => {
@@ -441,7 +450,11 @@ export default function GameShell({
     }
   }
 
+  // The round-end card is up (RoundOverMark): no exit until Continue or Replay.
+  const [roundOver, setRoundOver] = useState(false);
+
   function handleExit() {
+    if (roundOver) return;
     uiPress();
     setShowExitConfirm(true);
   }
@@ -502,6 +515,7 @@ export default function GameShell({
       >
         {/* Around the overlay plate too, not only the board: the shell's plate reads it. */}
         <HelpMode.Provider value={helpMode}>
+        <RoundOver.Provider value={setRoundOver}>
         <LeaveOutcome.Provider value={reportLeave}>
         <StudyPhase.Provider value={reportStudy}>
         <BoardPaused.Provider value={paused}>
@@ -510,7 +524,7 @@ export default function GameShell({
             return React.cloneElement(child as React.ReactElement<{
               onLevelComplete?: (result: LevelResult) => void;
               levelConfig?: LevelConfig;
-              chrome?: { requestExit: () => void; levelLabel: string; paused: boolean };
+              chrome?: BoardChrome;
             }>, {
               onLevelComplete: handleLevelComplete,
               levelConfig,
@@ -521,7 +535,7 @@ export default function GameShell({
                * behind the dialog, and the round resumes where it was on cancel.
                */
               ...(ownChrome
-                ? { chrome: { requestExit: handleExit, levelLabel, paused } }
+                ? { chrome: { requestExit: handleExit, levelLabel, paused, roundOver } }
                 : {}),
             });
           }
@@ -530,6 +544,7 @@ export default function GameShell({
         </BoardPaused.Provider>
         </StudyPhase.Provider>
         </LeaveOutcome.Provider>
+        </RoundOver.Provider>
 
         {/*
           Overlay chrome, declared after the board so it paints above it without a z-index
@@ -576,6 +591,7 @@ export default function GameShell({
         {!ownChrome && (
           <button
             onClick={handleExit}
+            disabled={roundOver}
             /*
              * 44x44 rather than 48x48. Above the WCAG 2.5.5 minimum but deliberately below
              * this app's own 80px touch-min token: exit ends a round, and it should not be
@@ -588,6 +604,7 @@ export default function GameShell({
               // The kit's art carries the whole button, so no border or fill of our own.
               background: 'none', border: 'none', padding: 0,
               filter: 'drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35))',
+              opacity: roundOver ? 0.4 : 1,
             }}
             aria-label={t('btn.exit')}
           >

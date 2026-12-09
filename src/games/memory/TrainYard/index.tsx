@@ -35,6 +35,7 @@ import {
 import { STATION_SOUNDS } from './sound';
 import { useScheduler } from './useScheduler';
 import { previousColours, rememberColours } from './visitMemory';
+import RoundOverMark from '../../../components/RoundOverMark';
 
 // ─── Timings (spec 9: the builder's call, "brief") ───────────────────────────
 
@@ -396,6 +397,7 @@ export default function StationMaster({ levelConfig, onLevelComplete, visit, chr
           backLabel={t('btn.exit', 'Exit')}
           soundLabel={t('sm.sound', 'Sound')}
           onBack={() => chrome?.requestExit()}
+          backDisabled={chrome?.roundOver ?? false}
           onToggleSound={toggleSound}
         />
 
@@ -502,6 +504,7 @@ export default function StationMaster({ levelConfig, onLevelComplete, visit, chr
         The round-end layer: the board's twin, scaled and placed the same, but not clipped
         to the canvas, so its dimming reaches the whole play box (the stage clips it).
       */}
+      {metrics && outcome && <RoundOverMark />}
       {metrics && outcome && (
         <div
           style={{

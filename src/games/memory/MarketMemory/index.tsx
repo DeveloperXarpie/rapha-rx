@@ -33,6 +33,7 @@ import { BG_HOME, BG_STORE, PRELOAD } from './sprites';
 import { BADGE_STAGGER_MS, BLIND_MS, MarketMemoryStyles } from './styles';
 import InstructionPanel, { InstructionPanelStyles } from '../../../components/chrome/InstructionPanel';
 import StageBackdrop from '../../../components/chrome/StageBackdrop';
+import RoundOverMark from '../../../components/RoundOverMark';
 
 // ─── Timings ──────────────────────────────────────────────────────────────────
 
@@ -563,6 +564,7 @@ export default function MarketMemory({ levelConfig, onLevelComplete, visit }: Ma
 
           {effects.map((e) => <EffectView key={e.id} effect={e} reduced={reduced} />)}
 
+          {phase === 'roundEnd' && result && <RoundOverMark />}
           {phase === 'roundEnd' && result && (
             <ResultCard
               /*

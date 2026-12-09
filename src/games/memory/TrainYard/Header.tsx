@@ -17,6 +17,8 @@ interface HeaderProps {
   backLabel: string;
   soundLabel: string;
   onBack: () => void;
+  /** The round-end card is up: the back button is greyed out and does nothing. */
+  backDisabled?: boolean;
   onToggleSound: () => void;
 }
 
@@ -38,12 +40,13 @@ function spriteStyle(sprite: Box, hit: Box): CSSProperties {
 }
 
 export default function Header({
-  instruction, levelLabel, soundOn, backLabel, soundLabel, onBack, onToggleSound,
+  instruction, levelLabel, soundOn, backLabel, soundLabel, onBack, onToggleSound, backDisabled = false,
 }: HeaderProps) {
   const pill = HEADER.pill;
   return (
     <>
-      <button type="button" aria-label={backLabel} onClick={onBack} style={hitStyle(HEADER_HIT.back)}>
+      <button type="button" aria-label={backLabel} onClick={onBack} disabled={backDisabled}
+        style={{ ...hitStyle(HEADER_HIT.back), opacity: backDisabled ? 0.4 : 1, cursor: backDisabled ? 'default' : 'pointer' }}>
         <img src={BTN_BACK.src} alt="" draggable={false} style={spriteStyle(HEADER.back, HEADER_HIT.back)} />
       </button>
 

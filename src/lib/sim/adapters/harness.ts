@@ -8,8 +8,8 @@ export const ROUND_CAP_S = 900;
 export const CARD_READ_S = 2;
 
 /**
- * The idle rule (idleClock.ts): a second more than `idlePauseMs` after the last touch is
- * not credited, unless the board is in a study phase.
+ * The idle rule (idleClock.ts, IdleTimer): a second more than `idlePauseMs` after the last
+ * touch, or after the end of a study phase, is not credited; study seconds never are.
  */
 export class TouchClock {
   idleSeconds = 0;
@@ -26,7 +26,8 @@ export class TouchClock {
 
   tick(t: number, dt: number, studying: boolean): void {
     if (studying) {
-      this.last = Math.max(this.last, t + dt - this.idlePauseMs / 1000);
+      // The 30 s start again when the study phase ends.
+      this.last = Math.max(this.last, t + dt);
       return;
     }
     const over = t + dt - this.last - this.idlePauseMs / 1000;

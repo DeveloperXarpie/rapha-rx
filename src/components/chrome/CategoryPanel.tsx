@@ -6,23 +6,16 @@ import { useReducedMotion } from '../../lib/useReducedMotion';
 import { staggerDelay } from './transitions';
 import { BRAND, type GameCategory } from '../../styles/tokens';
 
+/** One word per domain (QC 24). */
 const HEADING: Record<GameCategory, { key: string; fallback: string }> = {
-  memory:    { key: 'home.panel.memory',    fallback: 'Boost Your MEMORY' },
-  attention: { key: 'home.panel.attention', fallback: 'Build Your FOCUS' },
-  executive: { key: 'home.panel.executive', fallback: 'Strengthen Your PLANNING' },
-};
-
-const SLOT_LABEL: Record<GameCategory, { key: string; fallback: string }> = {
-  memory:    { key: 'home.slot.memory',    fallback: 'Memory' },
-  attention: { key: 'home.slot.attention', fallback: 'Attention' },
-  executive: { key: 'home.slot.executive', fallback: 'Planning' },
+  memory:    { key: 'home.panel.memory',    fallback: 'MEMORY' },
+  attention: { key: 'home.panel.attention', fallback: 'FOCUS' },
+  executive: { key: 'home.panel.executive', fallback: 'PLANNING' },
 };
 
 /** Mock 1's row: four slots, the games from the second slot on, empty slots around them. */
 const SLOTS = 4;
 const TILE_MAX = 96;
-/** Slot captions, small capitals as in Mock 1. */
-const LABEL = { fontSize: 13, fontWeight: 600, lineHeight: 1.2, marginTop: 6, letterSpacing: '0.02em' } as const;
 
 const LOCK_MS = 400;
 const BOUNCE_MS = 520;
@@ -42,8 +35,8 @@ interface Props {
  *
  * A locked panel greys its tiles but keeps them tappable, so Home can explain why
  * they are locked (6.2). The empty slots either side are drawn as in Mock 1, which
- * the amends of 2026-11-23 repeat (C7): placeholders labelled with the category,
- * not buttons.
+ * the amends of 2026-11-23 repeat (C7): placeholders, not buttons. Since the QC
+ * review of 2026-12-08 (items 12 and 24) neither they nor the tiles carry a caption.
  */
 export default function CategoryPanel({
   category, status, games, unlocking, onTileTap, onUnlockAnimationEnd,
@@ -83,7 +76,7 @@ export default function CategoryPanel({
         className="font-baloo"
         style={{
           background: 'rgba(4,14,80,0.45)', color: '#FFFFFF', textAlign: 'center',
-          fontSize: 19, fontWeight: 700, letterSpacing: '0.1em', padding: '8px 12px',
+          fontSize: 24, fontWeight: 800, letterSpacing: '0.12em', padding: '8px 12px',
         }}
       >
         {showLock && (
@@ -111,16 +104,13 @@ export default function CategoryPanel({
           const game = i >= 0 ? games[i] : undefined;
           if (!game) {
             return (
-              <div key={`empty-${slot}`} aria-hidden="true" style={{ textAlign: 'center' }}>
+              <div key={`empty-${slot}`} aria-hidden="true">
                 <div
                   style={{
                     width: '100%', maxWidth: TILE_MAX, aspectRatio: '1', margin: '0 auto',
                     borderRadius: 16, background: 'rgba(255,255,255,0.13)',
                   }}
                 />
-                <p style={{ ...LABEL, color: 'rgba(170,196,255,0.75)' }}>
-                  {t(SLOT_LABEL[category].key, SLOT_LABEL[category].fallback).toUpperCase()}
-                </p>
               </div>
             );
           }
@@ -128,6 +118,8 @@ export default function CategoryPanel({
             <button
               key={game.id}
               onClick={() => onTileTap(game.id)}
+              // The tile art carries the game's name, so it is not printed under it (QC 24).
+              aria-label={t(game.nameKey, game.id)}
               aria-disabled={locked || undefined}
               style={{ width: '100%', minHeight: 80, textAlign: 'center' }}
             >
@@ -148,9 +140,6 @@ export default function CategoryPanel({
                     : undefined,
                 }}
               />
-              <p style={{ ...LABEL, color: locked ? BRAND.muted : '#FFFFFF' }}>
-                {t(game.nameKey, game.id).toUpperCase()}
-              </p>
             </button>
           );
         })}

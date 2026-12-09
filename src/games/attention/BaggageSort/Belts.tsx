@@ -148,7 +148,8 @@ export default function Belts({
               className={`bs-barrier${nudge ? ' shake' : ''}`}
               style={{
                 position: 'absolute', left: l.tl - 14, top: 918, width: l.tr - l.tl + 28, height: 38,
-                boxSizing: 'border-box', zIndex: 7, transformOrigin: '0 50%',
+                // Above the lane bags (8 to 8 + MAX_CAPACITY, see index.tsx draw): the gate is in front.
+                boxSizing: 'border-box', zIndex: 12, transformOrigin: '0 50%',
                 transform: `scaleX(${shut ? 1 : 0})`, opacity: shut ? 1 : 0,
                 transition: 'transform .35s cubic-bezier(.4,1.5,.5,1), opacity .15s',
                 borderRadius: 19, border: '4px solid #2a2f36',

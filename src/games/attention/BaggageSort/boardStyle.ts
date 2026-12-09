@@ -8,7 +8,7 @@ export const GO_DEEP = '#1F6E3F';
 export const STOP = '#E2483D';
 
 export const KEYFRAMES = `
-.bs-bag { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; will-change: transform; z-index: 10; cursor: grab; touch-action: none; }
+.bs-bag { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; will-change: transform; z-index: 20; cursor: grab; touch-action: none; }
 .bs-bag img { display: block; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 6px 4px rgba(0, 0, 0, .3)); }
 .bs-bag[data-state=drag] { z-index: 30; cursor: grabbing; }
 .bs-bag[data-state=drag] img { filter: drop-shadow(0 22px 16px rgba(0, 0, 0, .35)); }

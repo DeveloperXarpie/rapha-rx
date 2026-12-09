@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { AMBER, AMBER_DEEP, GO, INK, PAPER, STOP } from './boardStyle';
-import { SAFE_X } from './geometry';
+import { HEADER_X } from './geometry';
 import { LIVES } from './round';
 import HelpPlate from '../../../components/HelpPlate';
 
@@ -23,6 +23,8 @@ interface HeaderProps {
   backLabel: string;
   soundLabel: string;
   onBack: () => void;
+  /** The round-end card is up: the back button is greyed out and does nothing. */
+  backDisabled?: boolean;
   onToggleSound: () => void;
 }
 
@@ -60,7 +62,8 @@ function Heart({ full }: { full: boolean }) {
 export default function Header(p: HeaderProps) {
   return (
     <>
-      <button type="button" aria-label={p.backLabel} onClick={p.onBack} style={hit(SAFE_X[0])}>
+      <button type="button" aria-label={p.backLabel} onClick={p.onBack} disabled={p.backDisabled}
+        style={{ ...hit(HEADER_X[0]), opacity: p.backDisabled ? 0.4 : 1, cursor: p.backDisabled ? 'default' : 'pointer' }}>
         <span style={round(8)}>
           <svg width={52} height={52} viewBox="0 0 24 24" {...STROKE}><path d="M14.5 5 L7.5 12 L14.5 19" /></svg>
         </span>
@@ -101,7 +104,7 @@ export default function Header(p: HeaderProps) {
         aria-label={p.soundLabel}
         aria-pressed={p.soundOn}
         onClick={p.onToggleSound}
-        style={hit(SAFE_X[1] - HIT - 9)}
+        style={hit(HEADER_X[1] - HIT - 9)}
       >
         <span style={round(HIT - 96 - 8)}>
           <svg width={52} height={52} viewBox="0 0 24 24" {...STROKE}>

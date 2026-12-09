@@ -13,6 +13,7 @@
  */
 
 import { COUNTER_SIZE, SEAT_COUNT } from './model';
+import { SOUND_BUTTON_PX } from '../../../lib/uiKit';
 import { FRAMES } from './sprites';
 
 export const CANVAS_W = 941;
@@ -223,15 +224,24 @@ export function bubbleCentreX(seat: number, seats: number): number {
 export const HUD_Y = 22;
 
 /**
- * Guests chip, below the level badge.
+ * Guests chip, in the top-left under GameShell's sound button.
  *
- * The handoff's y72 was measured against a mock that draws the badge in board space. The
- * real badge is a fixed screen-size overlay, so at the smallest board it reaches y84 in
- * canvas terms and the two overlapped by 4 screen px. Measured at a 360px viewport, which
- * is the worst case: a larger board shrinks the badge's share of the canvas, never grows it.
+ * The button is a fixed 80 px screen overlay on a board that scales, so a fixed canvas y
+ * cannot clear it everywhere: y104 was set when the level badge sat there, and once the
+ * sound button took the corner the chip ran under it on a phone (QC #23). The chip's top
+ * is worked out from the board's scale instead (`guestChipTop`), and GUEST_CHIP_Y is
+ * only its floor, which is where it lands on a tablet.
  */
 export const HUD_LEFT_X = 26;
 export const GUEST_CHIP_Y = 104;
+/** Screen px between the sound button's touch square and the chip. */
+export const GUEST_CHIP_GAP_PX = 4;
+
+/** The chip's canvas y at a board scale: below the sound button, never above the floor. */
+export function guestChipTop(scale: number): number {
+  if (scale <= 0) return GUEST_CHIP_Y;
+  return Math.max(GUEST_CHIP_Y, Math.ceil((SOUND_BUTTON_PX + GUEST_CHIP_GAP_PX) / scale));
+}
 export const GUEST_CHIP_H = 46;
 export const GUEST_DIAL = 32;
 export const GUEST_FONT = 21;

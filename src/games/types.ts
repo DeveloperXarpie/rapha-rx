@@ -17,6 +17,8 @@ export interface BoardChrome {
   levelLabel: string;
   /** The exit dialog, the rotate gate or another tab covers the board: the round freezes where it is. */
   paused: boolean;
+  /** The round-end card is up: the exit is off until Continue or Replay (QC bug 31). */
+  roundOver: boolean;
 }
 
 /**

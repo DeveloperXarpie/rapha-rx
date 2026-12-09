@@ -237,14 +237,6 @@ export const LIST_ROW_H = Math.round(
   (LIST_RULE_Y[LIST_RULE_Y.length - 1] - LIST_RULE_Y[0]) / LIST_BANDS,
 );
 
-/**
- * The first band an `n`-item list occupies, so the block sits centred on the
- * page in whole bands rather than straddling them.
- */
-export function listStartBand(n: number): number {
-  return Math.max(0, Math.floor((LIST_BANDS - n) / 2));
-}
-
 /** The retention cover. Full canvas - see the note in Blind.tsx. */
 export const BLIND = { left: 0, top: 0, width: CANVAS_W, height: CANVAS_H, lift: CANVAS_H };
 
@@ -269,16 +261,18 @@ export const CART = { left: 20, top: 856, width: 760, height: 220 };
 export const CART_HEADER_H = 52;
 
 /**
- * HINT, straddling the cart's top-left corner, where the Sep-9 review put it. It
+ * HINT, on the cart's top-left corner, where the Sep-9 review put it. It
  * used to sit in the middle of a HUD bar across the top of the board; that bar is
  * gone, and the shell's level plate now occupies the space it held.
  *
  * `ui_icon_hint_.png` is 72x64, and the ratio is kept so the badge baked into its
- * top-left corner stays circular. Deliberately overhanging rather than tucked
- * inside: the cart header is only 52px tall and the disc is 76.
+ * top-left corner stays circular. It overhangs the cart's top edge (the header is
+ * only 52px tall and the disc is 76) but not its left one: SAFE_X starts at the
+ * cart, so anything further left is cropped on a narrow phone, which is how the
+ * count badge came to be cut off at the screen edge (QC #13).
  */
 export const HINT_BTN = {
-  left: CART.left - 8,
+  left: CART.left + 8,
   top: CART.top - 26,
   width: 86,
   height: 76,

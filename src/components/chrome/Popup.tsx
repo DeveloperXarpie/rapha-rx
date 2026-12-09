@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { Button } from '../ui/Button';
 import { POPUP_UI } from '../../styles/tokens';
 
@@ -13,11 +14,15 @@ export interface PopupAction {
  * line and a pale outer rim, the message in navy, and the lime button. Home's locked
  * and completed-category messages (FINAL_SPEC 6.2, 6.4) and the in-game exit
  * confirmation both use it.
+ *
+ * Rendered into document.body: a screen's own layout rules must not reach the overlay.
+ * Home's `.screen-blue > *` rule (which keeps the wave under the content) once made it
+ * `position: relative`, so the pop-up sat at the bottom of the screen, not the middle.
  */
 export default function Popup({
   title, message, actions,
 }: { title?: string; message: string; actions: PopupAction[] }) {
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -59,6 +64,7 @@ export default function Popup({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

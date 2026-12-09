@@ -37,6 +37,16 @@ describe('TouchClock', () => {
     for (let t = 0; t < 60; t++) s.tick(t, 1, true);
     expect(s.idleSeconds).toBe(0);
   });
+
+  it('starts the 30 s again when a study phase ends, as the app does (IdleTimer, QC bug 1)', () => {
+    const c = new TouchClock(30_000);
+    c.touch(0);
+    c.tick(0, 15, true); // Station Master's study and hold, no touch
+    for (let t = 15; t < 45; t++) c.tick(t, 1, false);
+    expect(c.idleSeconds).toBe(0);
+    c.tick(45, 1, false);
+    expect(c.idleSeconds).toBe(1);
+  });
 });
 
 describe('Baggage Sort adapter', () => {

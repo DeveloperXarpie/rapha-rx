@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toggleSound } from '../../lib/audio/uiSound';
 import { useAppStore } from '../../store';
+import { SOUND_BUTTON_PX } from '../../lib/uiKit';
 
 /**
  * The app's sound setting, on the board. The art is the exit button's size, in a corner of
@@ -17,7 +18,7 @@ export default function SoundButton({ className = '', style }: { className?: str
       aria-pressed={on}
       onClick={toggleSound}
       className={`shrink-0 ${className}`}
-      style={{ width: 80, height: 80, background: 'none', border: 'none', padding: 0, ...style }}
+      style={{ width: SOUND_BUTTON_PX, height: SOUND_BUTTON_PX, background: 'none', border: 'none', padding: 0, ...style }}
     >
       <span className="absolute" style={{ left: 8, top: 8, width: 44, height: 44 }}>
         <img

@@ -1,25 +1,42 @@
 import { describe, it, expect } from 'vitest';
-import { BAG_PX, BELT_END, BIN_Y, LANE_SCALE, LANE_TOP, type Size } from '../geometry';
-import { MAX_CAPACITY, isFull, laneX, stopY } from '../lanes';
+import { BAG_PX, BELT_END, BIN_Y, LANE_PAINT_TOP, LANE_SCALE, type Size } from '../geometry';
+import { MAX_CAPACITY, isFull, laneScale, laneX, stopY } from '../lanes';
 
 const SIZES: Size[] = [0, 1, 2, 3];
 
+/** A lane bag's drawn height. */
+const drawnH = (s: Size) => BAG_PX[s].h * laneScale(s);
+
+describe('laneScale (QC #22)', () => {
+  it('keeps the old lane size wherever a full lane already fits', () => {
+    for (const s of [0, 1, 2] as Size[]) expect(laneScale(s)).toBe(LANE_SCALE);
+  });
+  it('shrinks only the Large bag, and it stays taller than a Medium one', () => {
+    expect(laneScale(3)).toBeLessThan(LANE_SCALE);
+    expect(drawnH(3)).toBeGreaterThan(drawnH(2));
+  });
+});
+
 describe('stopY', () => {
-  it('puts the front bag in the bin and the next at the belt end', () => {
-    expect([BIN_Y, BELT_END]).toEqual([1394, 1262]);
+  it('puts the front bag in the bin, and the next no lower than the belt end', () => {
     for (const s of SIZES) {
       expect(stopY(0, s)).toBe(BIN_Y);
-      expect(stopY(1, s)).toBe(BELT_END);
+      expect(stopY(1, s)).toBeLessThanOrEqual(BELT_END);
     }
+    expect(stopY(1, 0)).toBe(BELT_END);
   });
-  it('stacks later bags upward by the bag height', () => {
+  it('never lets two bags in a lane overlap (QC #22)', () => {
     for (const s of SIZES) {
-      expect(stopY(2, s)).toBeCloseTo(BELT_END - BAG_PX[s].h * LANE_SCALE * 0.85);
-      for (let k = 1; k < 4; k++) expect(stopY(k, s)).toBeLessThan(stopY(k - 1, s));
+      for (let k = 1; k < MAX_CAPACITY; k++) {
+        // The bag in front's top is at or below the next bag's wheels.
+        expect(stopY(k - 1, s) - drawnH(s), `size ${s}, bag ${k}`).toBeGreaterThanOrEqual(stopY(k, s) - 0.001);
+      }
     }
   });
   it('fits a full lane of any size under its sign', () => {
-    for (const s of SIZES) expect(stopY(MAX_CAPACITY - 1, s)).toBeGreaterThan(LANE_TOP);
+    for (const s of SIZES) {
+      expect(stopY(MAX_CAPACITY - 1, s) - drawnH(s), `size ${s}`).toBeGreaterThanOrEqual(LANE_PAINT_TOP - 0.001);
+    }
   });
 });
 

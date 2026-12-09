@@ -17,15 +17,18 @@ interface ViewProps {
 }
 
 /** The skill tiles' own aspect, so a row reserves their height before they load. */
-const TILE_W = 104;
+const TILE_W = 84;
 const TILE_H = Math.round(TILE_W * (226 / 288));
+
+/** The yellow line under the domain name (QC 26). */
+const UNDERLINE = '#F5C400';
 
 /**
  * What the game trains: its domain, then each skill with its tile and one-line
- * description, primary first. Laid out to the final info-screen mock
- * (docs/info-screen/ui_refined.png): the game's logo, a pale band naming the domain,
- * one row per skill, Continue. Separate from the screen so the chrome gallery can
- * render it.
+ * description, primary first. Laid out to the QC review's reference (item 26, Mark,
+ * 2026-12-08): a smaller game logo, a white card with a brain icon naming the domain
+ * over a yellow underline, one card per skill with its name in a yellow pill, and
+ * Continue. Separate from the screen so the chrome gallery can render it.
  *
  * The page scrolls as a whole if the copy outgrows it (a Kannada list of four on a
  * short phone), so Continue is never pinned over a skill line.
@@ -59,7 +62,7 @@ export function GameIntroView({ game, onContinue, onBack }: ViewProps) {
           alt={t(game.nameKey, '')}
           draggable={false}
           style={{
-            width: 150, height: 150, objectFit: 'contain', flexShrink: 0,
+            width: 104, height: 104, objectFit: 'contain', flexShrink: 0,
             filter: 'drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35))',
           }}
         />
@@ -67,29 +70,41 @@ export function GameIntroView({ game, onContinue, onBack }: ViewProps) {
         <h1
           className="font-baloo"
           style={{
-            alignSelf: 'stretch', marginTop: 18, padding: '12px 16px',
-            background: BRAND.card, borderRadius: 24,
+            alignSelf: 'stretch', marginTop: 18, padding: '14px 18px',
+            background: BRAND.card, borderRadius: 26,
             boxShadow: '0 6px 16px rgba(8, 26, 52, 0.3)',
-            color: BRAND.navy, textAlign: 'center', lineHeight: 1.2,
+            color: BRAND.navy, lineHeight: 1.2,
+            display: 'flex', alignItems: 'center', gap: 12,
           }}
         >
-          <span style={{ display: 'block', fontSize: 24, fontWeight: 600 }}>
-            {t('gameIntro.improves', 'This game improves your')}
-          </span>
-          <span style={{ display: 'block', fontSize: 32, fontWeight: 800, textWrap: 'balance' }}>
-            {t(DOMAIN_KEY[domain], '')}
+          <BrainIcon />
+          <span aria-hidden="true" style={{ alignSelf: 'stretch', width: 2, background: 'rgba(16, 35, 126, 0.2)' }} />
+          <span style={{ minWidth: 0 }}>
+            <span style={{ display: 'block', fontSize: 20, fontWeight: 600 }}>
+              {t('gameIntro.trains', 'This game trains your')}
+            </span>
+            <span
+              style={{
+                display: 'block', fontSize: 27, fontWeight: 800, textWrap: 'balance',
+                // The yellow underline under the domain's words, as in the reference.
+                textDecorationLine: 'underline', textDecorationColor: UNDERLINE,
+                textDecorationThickness: 4, textUnderlineOffset: 8,
+              }}
+            >
+              {t(DOMAIN_KEY[domain], '')}
+            </span>
           </span>
         </h1>
 
-        <ul style={{ alignSelf: 'stretch', listStyle: 'none', margin: '16px 0 0', padding: 0 }}>
+        <ul style={{ alignSelf: 'stretch', listStyle: 'none', margin: '8px 0 0', padding: 0 }}>
           {skills.map((id) => (
             <li
               key={id}
               style={{
-                display: 'flex', alignItems: 'center', gap: 16, marginTop: 12,
-                padding: '10px 14px', borderRadius: 24,
+                display: 'flex', alignItems: 'center', gap: 14, marginTop: 14,
+                padding: '14px 16px', borderRadius: 26,
                 background: BRAND.surface,
-                border: '2px solid rgba(111, 232, 255, 0.3)',
+                border: '2px solid rgba(80, 170, 255, 0.75)',
               }}
             >
               <img
@@ -101,11 +116,21 @@ export function GameIntroView({ game, onContinue, onBack }: ViewProps) {
                 height={TILE_H}
                 style={{ width: TILE_W, height: TILE_H, flexShrink: 0 }}
               />
+              <span aria-hidden="true" style={{ alignSelf: 'stretch', width: 2, margin: '6px 0', background: 'rgba(111, 200, 255, 0.45)' }} />
               <div style={{ minWidth: 0 }}>
-                <p className="font-baloo" style={{ color: BRAND.skill, fontSize: 26, fontWeight: 800, lineHeight: 1.15 }}>
+                <p
+                  className="font-baloo"
+                  style={{
+                    // Rounded rather than a full pill, so a two-line name still reads as a label.
+                    display: 'inline-block', padding: '2px 14px', borderRadius: 16,
+                    background: BRAND.skill, color: BRAND.navy,
+                    fontSize: 20, fontWeight: 800, lineHeight: 1.25, letterSpacing: '0.03em',
+                    textTransform: 'uppercase',
+                  }}
+                >
                   {t(SKILLS[id].nameKey, '')}
                 </p>
-                <p style={{ marginTop: 2, color: '#FFFFFF', fontSize: 19, lineHeight: 1.35, textWrap: 'pretty' }}>
+                <p style={{ marginTop: 6, color: '#FFFFFF', fontSize: 19, lineHeight: 1.3, textWrap: 'pretty' }}>
                   {t(SKILLS[id].lineKey, '')}
                 </p>
               </div>
@@ -114,7 +139,14 @@ export function GameIntroView({ game, onContinue, onBack }: ViewProps) {
         </ul>
 
         <div style={{ marginTop: 'auto', paddingTop: 24 }}>
-          <Button variant="green" size="lg" onClick={onContinue} style={{ minWidth: 260 }}>
+          <Button
+            variant="green"
+            size="lg"
+            leading={null}
+            trailing={<span aria-hidden="true" style={{ fontSize: '0.9em', marginLeft: 6 }}>&#x276F;</span>}
+            onClick={onContinue}
+            style={{ minWidth: 260 }}
+          >
             {t('btn.continue', 'Continue')}
           </Button>
         </div>
@@ -160,5 +192,20 @@ export default function GameIntro() {
         navigate('/app/home');
       }}
     />
+  );
+}
+
+/** The domain card's icon: a brain with three short rays, navy on white (QC 26). */
+function BrainIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24" width={46} height={46} aria-hidden="true" style={{ flexShrink: 0 }}
+      fill="#DCEBFF" stroke={BRAND.navy} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round"
+    >
+      <path d="M9 5.5a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3 3 0 0 0 6 18.5a3 3 0 0 0 3 2 2.5 2.5 0 0 0 3-1V7a2.5 2.5 0 0 0-3-1.5z" />
+      <path d="M15 5.5a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2 3 3 0 0 1-2 4.8 3 3 0 0 1-3 2 2.5 2.5 0 0 1-3-1V7a2.5 2.5 0 0 1 3-1.5z" />
+      <path d="M8 11h2M14 11h2M8.5 15.5H10M14 15.5h1.5" fill="none" />
+      <path d="M16.5 2.2l-.6 1.6M19.6 3.4l-1.2 1.2M21.4 6l-1.6.6" stroke="#F5C400" strokeWidth={1.6} fill="none" />
+    </svg>
   );
 }

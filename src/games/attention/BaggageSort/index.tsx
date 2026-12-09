@@ -17,10 +17,12 @@ import Header from './Header';
 import RoundEndCard from './RoundEndCard';
 import { INK, KEYFRAMES } from './boardStyle';
 import { BAG_PX, CANVAS_H, CANVAS_W, GROUND, SAFE_X, SIZE_NAMES, type Size } from './geometry';
+import { MAX_CAPACITY } from './lanes';
 import { LIVES, SIZES_IN_PLAY, dealSchedule, progress } from './round';
 import { createSim, type Sim } from './sim';
 import { BOARD_SRC, bagSrc, roundSpriteUrls } from './sprites';
 import { useBaggageSound } from './useBaggageSound';
+import RoundOverMark from '../../../components/RoundOverMark';
 
 const MESSAGE_MS = 1800;
 const END_SOUND_MS = 500;
@@ -283,6 +285,7 @@ export default function BaggageSort({ levelConfig, onLevelComplete, chrome }: Ba
           backLabel={t('btn.exit', 'Exit')}
           soundLabel={t('bs.sound', 'Sound')}
           onBack={() => chrome?.requestExit()}
+          backDisabled={chrome?.roundOver ?? false}
           onToggleSound={() => updateSetting('soundEnabled', !soundOn)}
         />
 
@@ -335,6 +338,7 @@ export default function BaggageSort({ levelConfig, onLevelComplete, chrome }: Ba
         )}
       </div>
 
+      {ended && <RoundOverMark />}
       {ended && (
         <EndLayer
           sim={simRef}
@@ -360,6 +364,11 @@ function draw(sim: Sim, els: readonly (HTMLDivElement | null)[], belts: HTMLDivE
     const { x, y, rot, squash } = b.body;
     el.style.transform = `translate(${x - w / 2}px, ${y - h}px) rotate(${rot}deg) `
       + `scale(${b.scale * (1 + squash)}, ${b.scale * (1 - squash)})`;
+    // In a lane, the bag nearer the bin is nearer the player, so it is drawn in front of
+    // the bags queued behind it (QC #22). Belt, flight and drag keep the stylesheet's.
+    const k = sim.lanes[b.size].indexOf(b.index);
+    const z = k < 0 ? '' : String(8 + MAX_CAPACITY - k);
+    if (el.style.zIndex !== z) el.style.zIndex = z;
   }
   if (!belts) return;
   const top = belts.querySelector<HTMLElement>('[data-belt]');

@@ -109,42 +109,33 @@ export default function HomeScreen() {
   return (
     <ScreenBlue>
       <ScreenTransition name="homeToIntro">
-        {/* Header */}
+        {/* Header: the settings gear alone, white, no label and no logo (QC 20, 21, 24). */}
         <div
           style={{
-            position: 'relative', display: 'flex', alignItems: 'flex-start',
-            justifyContent: 'space-between', padding: '16px 20px 0',
+            position: 'relative', display: 'flex', justifyContent: 'flex-end', padding: '16px 20px 0',
           }}
         >
-          <img src="/brand/logo-white.png" alt={t('app.name')} style={{ width: 136 }} />
           <button
             onClick={() => navigate('/app/settings')}
-            aria-label={t('nav.settings')}
+            aria-label={t('nav.settings', 'Settings')}
             style={{
-              display: 'flex', flexDirection: 'column', alignItems: 'center',
-              justifyContent: 'center', gap: 2,
-              color: '#FFFFFF', minHeight: 80, minWidth: 80,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              minHeight: 80, minWidth: 80,
             }}
           >
-            <span style={{ fontSize: 52, lineHeight: 1 }} aria-hidden="true">&#9881;</span>
-            <span
-              className="font-baloo"
-              style={{ fontSize: 15, fontWeight: 700, letterSpacing: '0.1em' }}
-            >
-              {t('nav.settings', 'SETTINGS').toUpperCase()}
-            </span>
+            <GearIcon />
           </button>
         </div>
 
         {/* Greeting */}
         <div style={{ position: 'relative', padding: '12px 20px 0', textAlign: 'center' }}>
-          <p className="font-baloo" style={{ fontSize: 24, fontWeight: 700, color: '#FFFFFF' }}>
+          <p className="font-baloo" style={{ fontSize: 30, fontWeight: 700, color: '#FFFFFF', lineHeight: 1.2 }}>
             {getGreeting()}{firstName ? `, ${firstName}` : ''}
           </p>
-          <p className="font-baloo" style={{ fontSize: 18, fontWeight: 600, color: '#DCE6FF' }}>
+          <p className="font-baloo" style={{ fontSize: 18, fontWeight: 600, color: '#DCE6FF', marginTop: 4 }}>
             {dayDone
               ? t('home.sessionComplete', "Today's workout is complete.")
-              : t('home.prompt', 'What would you like to play today?')}
+              : t('home.prompt', 'Pick a Game from Each Domain')}
           </p>
         </div>
 
@@ -232,5 +223,17 @@ export default function HomeScreen() {
         />
       )}
     </ScreenBlue>
+  );
+}
+
+/** The settings gear: one flat white shape (QC 21: the emoji gear did not match the art). */
+function GearIcon() {
+  return (
+    <svg width={52} height={52} viewBox="0 0 24 24" aria-hidden="true" fill="#FFFFFF">
+      <path
+        fillRule="evenodd"
+        d="M10.3 1.5h3.4l.5 2.6a8 8 0 0 1 1.9.8l2.2-1.5 2.4 2.4-1.5 2.2c.3.6.6 1.2.8 1.9l2.6.5v3.4l-2.6.5a8 8 0 0 1-.8 1.9l1.5 2.2-2.4 2.4-2.2-1.5a8 8 0 0 1-1.9.8l-.5 2.6h-3.4l-.5-2.6a8 8 0 0 1-1.9-.8l-2.2 1.5-2.4-2.4 1.5-2.2a8 8 0 0 1-.8-1.9l-2.6-.5v-3.4l2.6-.5c.2-.7.5-1.3.8-1.9L3.3 5.8l2.4-2.4 2.2 1.5a8 8 0 0 1 1.9-.8zM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z"
+      />
+    </svg>
   );
 }

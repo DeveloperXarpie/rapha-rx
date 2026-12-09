@@ -26,6 +26,7 @@ import { uiPress } from '../../../lib/audio/uiSound';
 import SoundButton from '../../../components/chrome/SoundButton';
 import InstructionPanel, { InstructionPanelStyles } from '../../../components/chrome/InstructionPanel';
 import StageBackdrop from '../../../components/chrome/StageBackdrop';
+import RoundOverMark from '../../../components/RoundOverMark';
 
 /** Finger travel before a free 1x1 commits to an axis, so one drag is always one move. */
 const AXIS_LOCK_PX = 8;
@@ -543,6 +544,7 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
             })}
           </div>
 
+          {phase === 'done' && <RoundOverMark />}
           {phase === 'done' && (
             <div
               className="absolute inset-0 flex items-center justify-center"

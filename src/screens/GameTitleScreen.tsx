@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { track } from '../lib/analytics';
 import { getGame } from '../lib/gameCatalog';
 import { KIT_CORNER } from '../styles/kitButton';
-import StageBackdrop from '../components/chrome/StageBackdrop';
 
 /**
  * The art box is locked to the splash's own aspect, because the splashes are no
@@ -26,59 +25,38 @@ const ART_ASPECT: Record<string, number> = {
   'baggage-sort':  941 / 1672,
 };
 
-interface Rect {
-  /** All four in percent of the ART box, not of the viewport. */
-  top: number; height: number; left: number; width: number;
-  /**
-   * Set on the one splash whose art still paints a PLAY pill, so the button wears
-   * `.btn-brand`'s 34px pill and covers the painting underneath it. Omitted means
-   * the kit's rounded rectangle, which is what the other five want and what two of
-   * them were silently NOT getting: the flag used to run the other way round, and
-   * Free Me and Garden Keeper had simply never been given it.
-   */
-  paintedPill?: boolean;
-}
+/*
+ * One PLAY button for all six games (QC 27: "Play button and font size should be
+ * consistent across all the games"). Sized from the ART box's height, so on a phone,
+ * where the art fills the screen's height, every game draws exactly the same button.
+ * Its width is 33% of the art's height, which on Tiffin Time's 540x960 splash is the
+ * 58% of the width its painted PLAY pill needs covering; the height is the 13.4% the
+ * pill and its shadow need. Centred across, the kit's rounded corners.
+ */
+const PLAY_W_CQH = 33;
+const PLAY_H_CQH = 13.4;
 
 /*
- * Where the real PLAY button sits, as a fraction of the ART box - not of the
- * viewport. The art is letterboxed rather than cover-cropped (see below), so
- * these percentages address the same pixels of the image at every size.
+ * Only the button's top differs per game: it sits on clear art, in percent of the ART
+ * box's height. Each keeps the vertical centre its own rectangle had before the sizes
+ * were made one. Shopping List and Spot Focus sit on the pavement below the info panel;
+ * Station Master sits lowest because the station master's face runs 55-72%; Baggage
+ * Sort over the porter's legs; Tiffin Time over its painted pill; Free Me below its
+ * info panel, which hangs lower than the others.
  *
- * Five of the six splashes (Free Me, Garden Keeper, Shopping List and Station
- * Master, whose re-cut art dropped the painted pill, and now Spot Focus, whose
- * Sep-10 re-cut dropped it too) have no painted PLAY button at all. That is why
- * those games once looked like they had none: the screen only ever drew a
- * transparent hotspot over the art and trusted the artwork to show a button. The
- * button is real now, and on the one splash that DOES still paint one this rect
- * is measured to sit over the painted pill and cover it, so no screen shows two.
- * That one splash is the exception, so it is the one that carries a flag.
- *
- * Measured off the source webp files, not estimated - the surviving painted pill
- * spans y 64.3-74.4% (tiffen), and the rect below is that span padded out far
- * enough to hide the pill's drop shadow.
+ * The art covers the screen, so a little of it may be cut off. At the portrait column's
+ * widest (0.64, `.app-root`) a 540x960 splash loses 6% at the top and the bottom; every
+ * top below plus 13.4 stays inside 94%.
  */
-const DEFAULT_PLAY: Rect = { top: 67.6, height: 14.4, left: 21.5, width: 57 };
+const DEFAULT_PLAY_TOP = 68.1;
 
-const PLAY_RECT: Record<string, Rect> = {
-  /*
-   * The re-cut splashes paint no pill at all, so these rects are placed on clear
-   * art rather than measured onto one. Shopping List sits on the empty pavement
-   * below the info panel, which ends at 61%. Spot Focus sits on the paved path in
-   * the same slot, clear of the bench and cat to its left and the bicycle to its
-   * right. Station Master sits lower than any other game on purpose: the station
-   * master's face runs 55-72% and a button in the usual slot would cover it.
-   */
-  'market-memory': { top: 70.4, height: 12.2, left: 29, width: 42 },
-  'spot-focus':    { top: 70.4, height: 12.2, left: 29, width: 42 },
-  'train-yard':    { top: 84.2, height: 12.2, left: 29, width: 42 },
-  // No painted pill. Over the porter's legs, below his belt (71%) and above the
-  // foreground plants (85%): clear of his face, the bags and the signs.
-  'baggage-sort':  { top: 72.5, height: 11.5, left: 24, width: 52 },
-  // Over the painted pill on the one remaining splash that has one.
-  'serve-guests':  { top: 63.6, height: 13.4, left: 21.5, width: 58, paintedPill: true },
-  // Free Me paints no pill, and its info panel hangs lower than the other five
-  // (63.8-75.5%), so the button clears it rather than sitting in the default slot.
-  'clear-the-way': { top: 76.5, height: 12.5, left: 21.5, width: 57 },
+const PLAY_TOP: Record<string, number> = {
+  'market-memory': 69.8,
+  'spot-focus':    69.8,
+  'train-yard':    83.6,
+  'baggage-sort':  71.55,
+  'serve-guests':  63.6,
+  'clear-the-way': 76.05,
 };
 
 /**
@@ -95,14 +73,11 @@ const PLAY_RECT: Record<string, Rect> = {
  * carries a translated label, focuses, and responds to a press, none of which a
  * painted rectangle could do.
  *
- * The art is contained inside an aspect-locked box rather than cover-cropped to
- * the viewport. Cover meant the art box and the screen box were different
- * rectangles, so a percentage position could not address the artwork reliably,
- * and a short viewport could crop the painted button off entirely. What fills
- * the space that leaves is a blurred, cover-cropped copy of the same art rather
- * than the deep blue field it used to be - see the note on it below. Known
- * limitation: every word painted into the art is English, in all three
- * languages.
+ * The art covers the screen (QC 27: on an iPhone the contained art left bands at
+ * the top and the bottom). It sits in an aspect-locked box as large as the screen
+ * needs and is cut off at the edges, so the button still addresses the artwork by
+ * percentage. Known limitation: every word painted into the art is English, in all
+ * three languages.
  */
 export default function GameTitleScreen() {
   const { t } = useTranslation();
@@ -124,7 +99,7 @@ export default function GameTitleScreen() {
 
   if (!game || !splash) return null;
 
-  const play = PLAY_RECT[game.id] ?? DEFAULT_PLAY;
+  const playTop = PLAY_TOP[game.id] ?? DEFAULT_PLAY_TOP;
   const aspect = ART_ASPECT[game.id] ?? DEFAULT_ASPECT;
 
   function handlePlay() {
@@ -141,30 +116,22 @@ export default function GameTitleScreen() {
       className="flex-1 min-h-0 flex items-center justify-center"
       style={{
         position: 'relative', overflow: 'hidden', background: '#0E2AA8',
-        // A size container, so the art box below can letterbox itself in CSS.
+        // A size container, so the art box below can cover it in CSS.
         containerType: 'size',
       }}
     >
-      {/*
-        The letterbox fill. The art box below is aspect-locked on purpose - the PLAY
-        button addresses the artwork by percentage, so the art box and the screen box
-        have to be the same rectangle - and what that leaves over is filled with the same
-        art rather than the deep blue field it used to be. See StageBackdrop, which does
-        the same job for every game board.
-      */}
-      <StageBackdrop src={splash} />
-
       <div
         style={{
           position: 'relative',
           zIndex: 1,
           /*
-           * Exact `contain` against the stage. Expressed as container-query math
-           * rather than aspect-ratio + max-width, because clamping a max-width
-           * does not walk an explicit height back and the art would squash.
+           * Exact `cover` against the stage, in container-query math: the smallest box
+           * of the art's own shape that fills the screen, centred by the flex parent
+           * and cut off by its overflow.
            */
-          width: `min(100cqw, 100cqh * ${aspect})`,
-          height: `min(100cqh, 100cqw / ${aspect})`,
+          flexShrink: 0,
+          width: `max(100cqw, 100cqh * ${aspect})`,
+          height: `max(100cqh, 100cqw / ${aspect})`,
           // So the button below can size its label against the art, not the page.
           containerType: 'size',
         }}
@@ -181,18 +148,11 @@ export default function GameTitleScreen() {
           onClick={handlePlay}
           style={{
             position: 'absolute',
-            top: `${play.top}%`, height: `${play.height}%`,
-            left: `${play.left}%`, width: `${play.width}%`,
-            /*
-             * The kit's corner is a fraction of the button's own height, so it is a
-             * length in container units rather than a percentage - see btn-green-kit.
-             * The button's height is a percentage of the same container, so the two
-             * multiply out to KIT_CORNER of the button.
-             */
-            ...(play.paintedPill
-              ? {}
-              : { borderRadius: `${(KIT_CORNER * play.height).toFixed(2)}cqh` }),
-            fontSize: 'clamp(20px, 9cqw, 44px)',
+            top: `${playTop}%`, height: `${PLAY_H_CQH}cqh`,
+            left: `calc(50% - ${PLAY_W_CQH / 2}cqh)`, width: `${PLAY_W_CQH}cqh`,
+            // The kit's corner is a fraction of the button's own height - see btn-green-kit.
+            borderRadius: `${(KIT_CORNER * PLAY_H_CQH).toFixed(2)}cqh`,
+            fontSize: `${(PLAY_H_CQH * 0.42).toFixed(2)}cqh`,
             // The painted pills read PLAY. Latin-only, so a no-op for hi and kn.
             textTransform: 'uppercase',
             padding: 0,
@@ -200,23 +160,25 @@ export default function GameTitleScreen() {
         >
           {t('gameTitle.play', 'Play')}
         </button>
-
-        <button
-          onClick={handleClose}
-          aria-label={t('gameTitle.close', 'Close')}
-          style={{
-            position: 'absolute', top: 12, right: 12,
-            width: 44, height: 44, borderRadius: '50%',
-            border: '1px solid rgba(255,255,255,0.6)',
-            background: 'rgba(10,20,40,0.45)',
-            color: '#FFFFFF', fontSize: 20, lineHeight: 1,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            cursor: 'pointer',
-          }}
-        >
-          &#10005;
-        </button>
       </div>
+
+      <button
+        onClick={handleClose}
+        aria-label={t('gameTitle.close', 'Close')}
+        style={{
+          position: 'absolute', zIndex: 2, right: 12,
+          // On the screen, not the art: the art is cut off at the edges.
+          top: 'calc(var(--safe-top, 0px) + 12px)',
+          width: 44, height: 44, borderRadius: '50%',
+          border: '1px solid rgba(255,255,255,0.6)',
+          background: 'rgba(10,20,40,0.45)',
+          color: '#FFFFFF', fontSize: 20, lineHeight: 1,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          cursor: 'pointer',
+        }}
+      >
+        &#10005;
+      </button>
     </div>
   );
 }

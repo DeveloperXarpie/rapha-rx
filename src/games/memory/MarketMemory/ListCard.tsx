@@ -1,4 +1,4 @@
-import { CLIPBOARD, LIST_ROW_H, LIST_RULE_Y, listStartBand } from './geometry';
+import { CLIPBOARD, LIST_ROW_H, LIST_RULE_Y } from './geometry';
 import { listRowStyles } from './listRowStyles';
 import type { Item } from './items';
 import { COLOURS } from './palette';
@@ -27,8 +27,9 @@ export default function ListCard({ items, covered, leaving, reduced }: ListCardP
    * Rows sit in the bands between the clipboard's printed rules rather than in a
    * flex column centred on the paper. Centring at an unrelated row height is what
    * put a name across a printed line - the Sep-9 review's "alignment issue".
+   * The list starts on the first line, as a written list does (QC 28: a short list
+   * used to sit centred, starting halfway down the page).
    */
-  const startBand = listStartBand(items.length);
 
   return (
     <div
@@ -57,7 +58,7 @@ export default function ListCard({ items, covered, leaving, reduced }: ListCardP
       {items.map((it, i) => {
         const style = listRowStyles(i, covered, reduced);
         // The band's own top, relative to the clipboard sprite this sits inside.
-        const bandTop = LIST_RULE_Y[Math.min(startBand + i, LIST_RULE_Y.length - 2)] - CLIPBOARD.top;
+        const bandTop = LIST_RULE_Y[Math.min(i, LIST_RULE_Y.length - 2)] - CLIPBOARD.top;
         return (
           // Two elements, not one: the outer owns the entrance animation and the inner
           // owns the blanking. See listRowStyles for why they cannot be the same node.

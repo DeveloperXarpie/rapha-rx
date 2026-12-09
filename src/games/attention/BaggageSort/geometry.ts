@@ -6,8 +6,16 @@
 export const CANVAS_W = 941;
 export const CANVAS_H = 1672;
 
-/** The band that must stay on screen: the outer drop lanes (30..920). */
-export const SAFE_X = [30, 920] as const;
+/**
+ * The band that must stay on screen: the whole of the outer lanes, rails and bins
+ * included. The art's frames run to x 0 and x 940 at the bins, so nothing can be
+ * cropped. It was the drop bands (30..920) until QC #19: on a phone that cut the outer
+ * rails and bins off at the screen edges.
+ */
+export const SAFE_X = [0, CANVAS_W] as const;
+
+/** Where the header's back and sound buttons sit: the old safe band's edges. */
+export const HEADER_X = [30, 920] as const;
 
 /** Edge colours of the background art, for the leftover height above and below. */
 export const GROUND = { top: '#7BCCFE', bottom: '#E6C08C' } as const;

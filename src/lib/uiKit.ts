@@ -19,6 +19,13 @@ const BASE = '/ui';
 /** Navy disc with a white cross. Redrawn at 512 from the 40px handoff art. */
 export const UI_CLOSE_X = `${BASE}/close-x.png`;
 
+/**
+ * The board sound button's touch square, in screen px (components/chrome/SoundButton).
+ * It is a fixed-size overlay on a board that scales, so anything a board draws in its
+ * top-left corner must clear this at the board's smallest scale.
+ */
+export const SOUND_BUTTON_PX = 80;
+
 /** Yellow disc, blue return arrow, navy rim. Carries its own green count badge. */
 export const UI_HINT = `${BASE}/hint.png`;
 

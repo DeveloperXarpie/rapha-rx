@@ -18,6 +18,7 @@ import { useGameSound } from '../../../lib/audio/useGameSound';
 import { uiPress } from '../../../lib/audio/uiSound';
 import { completionTone, GIVE_UP_DELAY_S } from './timing';
 import { spotFocusOutcome, type RoundOutcome } from '../../../lib/roundOutcome';
+import RoundOverMark from '../../../components/RoundOverMark';
 
 interface Props {
   levelConfig: LevelConfig;
@@ -223,6 +224,7 @@ export default function SpotFocus({ levelConfig, onLevelComplete, generatedConte
           ? t('spot-focus.completion.encouragement', 'Your attention is sharp today!')
           : t('spot-focus.completion.keepGoing', "Good effort! Let's look again.")}
       >
+        <RoundOverMark />
         {allFound && (
           <span className="text-7xl" aria-hidden>
             &#127881;
