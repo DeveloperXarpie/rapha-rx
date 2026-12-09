@@ -146,8 +146,10 @@ data apart from Safari's, so a browser-tab profile would be a second resident. `
 (around `App` in `main.tsx`) shows `HomeScreenWelcome` on every path of a phone or tablet browser
 tab: Android's install pop-up (`installPrompt.ts`, captured before React mounts), picture steps,
 or "open in your browser" for in-app browsers. `launchContext.ts` decides where the app is open;
-a computer gets the app. There is no bypass in a deployed build (`?gate=off` works only in
-`npm run dev`), so to test a Preview on a phone, add its icon and make a test profile there.
+a computer gets the app. Since v1.51.1 (option B) an Android browser tab also offers "Continue in
+the browser" (remembered on that phone): Android's browser shares the icon app's data, so a failed
+install or a shortcut never locks anyone out. iPhone stays strict. `?gate=off` works only in
+`npm run dev`. Vercel's Preview login blocks the manifest, so a Preview cannot be installed.
 Icons come from `npm run icons`; `appIcons.test.ts` holds them to the manifest.
 
 ### Resident simulator (`src/lib/sim/`, since v1.48.0)

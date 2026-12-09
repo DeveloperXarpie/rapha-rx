@@ -76,6 +76,7 @@ export interface EventProps {
   home_screen_gate_shown: { context: 'ios-browser' | 'android-browser' | 'in-app' };
   home_screen_prompt_result: { outcome: 'accepted' | 'dismissed' | 'unavailable' };
   app_installed: Record<string, never>;
+  home_screen_continue_in_browser: Record<string, never>;
   pp_trial_completed: Record<string, unknown>;
   pp_trial_abandoned: Record<string, unknown>;
   pp_level_completed: Record<string, unknown>;
@@ -110,6 +111,7 @@ export const EVENT_CATALOG: Record<EventName, { scope: Scope | 'either'; send: b
   home_screen_gate_shown: { scope: 'device', send: true },
   home_screen_prompt_result: { scope: 'device', send: true },
   app_installed: { scope: 'device', send: true },
+  home_screen_continue_in_browser: { scope: 'device', send: true },
   pp_trial_completed: { scope: 'resident', send: false },
   pp_trial_abandoned: { scope: 'resident', send: false },
   pp_level_completed: { scope: 'resident', send: false },

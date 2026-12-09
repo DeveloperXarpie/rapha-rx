@@ -35,11 +35,29 @@ describe('welcomeVariant', () => {
 });
 
 describe('gateOn', () => {
-  it('gates a phone browser tab', () => expect(gateOn(at('ios-browser', 'ios'), false, '')).toBe(true));
+  it('gates a phone browser tab', () => expect(gateOn(at('ios-browser', 'ios'), false, '', false)).toBe(true));
   it('never gates the icon app or a computer', () => {
-    expect(gateOn(at('icon'), false, '')).toBe(false);
-    expect(gateOn(at('computer', 'other'), false, '')).toBe(false);
+    expect(gateOn(at('icon'), false, '', false)).toBe(false);
+    expect(gateOn(at('computer', 'other'), false, '', false)).toBe(false);
   });
-  it('ignores ?gate=off in a deployed build', () => expect(gateOn(at('ios-browser', 'ios'), false, '?gate=off')).toBe(true));
-  it('honours ?gate=off in a local dev build', () => expect(gateOn(at('ios-browser', 'ios'), true, '?gate=off')).toBe(false));
+  it('ignores ?gate=off in a deployed build', () => expect(gateOn(at('ios-browser', 'ios'), false, '?gate=off', false)).toBe(true));
+  it('honours ?gate=off in a local dev build', () => expect(gateOn(at('ios-browser', 'ios'), true, '?gate=off', false)).toBe(false));
+
+  /*
+   * Option B (owner, 2026-12-08): on Android the browser and the icon app share their
+   * data, so a resident whose install fails may continue in the browser. iPhone stays
+   * strict, because there the icon keeps its own data apart from Safari's.
+   */
+  it('lets an Android browser in once the resident chose to continue there', () => {
+    expect(gateOn(at('android-browser'), false, '', true)).toBe(false);
+  });
+  it('lets a touch tablet sent the desktop site in once the resident chose to continue', () => {
+    expect(gateOn(at('android-browser', 'other'), false, '', true)).toBe(false);
+  });
+  it('never lets an iPhone browser in, whatever was chosen', () => {
+    expect(gateOn(at('ios-browser', 'ios'), false, '', true)).toBe(true);
+  });
+  it('never lets an in-app browser in (its data is not the browser data)', () => {
+    expect(gateOn(at('in-app'), false, '', true)).toBe(true);
+  });
 });

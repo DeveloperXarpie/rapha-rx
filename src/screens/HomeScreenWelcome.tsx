@@ -17,7 +17,7 @@ const LANGS = [
   { code: 'kn', label: 'ಕನ್ನಡ' },
 ] as const;
 
-export default function HomeScreenWelcome({ launch }: { launch: Launch }) {
+export default function HomeScreenWelcome({ launch, onContinue }: { launch: Launch; onContinue: () => void }) {
   const { t, i18n } = useTranslation();
   const prompt = useSyncExternalStore(subscribePromptState, getPromptState);
   const alreadyAdded = useAlreadyAdded(launch.context === 'android-browser');
@@ -140,6 +140,17 @@ export default function HomeScreenWelcome({ launch }: { launch: Launch }) {
           {showOnce && <p className="text-h3 text-caption-text">{t('homeScreen.once', 'You only do this once.')}</p>}
         </header>
         {body}
+        {launch.context === 'android-browser' && (
+          // Option B: Android's browser shares the icon app's data, so nobody is locked
+          // out when the install fails or makes a shortcut. Not offered on iPhone.
+          <p className="text-center text-h3 text-caption-text">
+            {t('homeScreen.cantAdd', "Can't add it?")}{' '}
+            <button type="button" onClick={onContinue} className="text-primary-blue underline font-semibold"
+              style={{ minHeight: 80 }}>
+              {t('homeScreen.continueInBrowser', 'Continue in the browser')}
+            </button>
+          </p>
+        )}
         <nav className="mt-auto flex justify-center gap-3" aria-label="Language">
           {LANGS.map((l) => (
             <button

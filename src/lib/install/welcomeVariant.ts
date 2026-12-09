@@ -31,10 +31,19 @@ export function welcomeVariant(launch: Launch, prompt: PromptState, alreadyAdded
 }
 
 /**
- * Whether the welcome page replaces the app. No bypass in any deployed build (owner,
- * 2026-12-08); `?gate=off` works only in `npm run dev`, for phone emulation on a computer.
+ * Whether the welcome page replaces the app. `?gate=off` works only in `npm run dev`, for
+ * phone emulation on a computer.
+ *
+ * `continued`: the resident tapped "Continue in the browser" on this phone (option B,
+ * owner 2026-12-08). Honoured only in an Android-type browser, whose data the icon app
+ * shares, so a failed install or a shortcut never locks anyone out. An iPhone stays
+ * strict: there the icon keeps its own data, and the browser would be a second resident.
  */
-export function gateOn(launch: Launch, dev: boolean, search: string): boolean {
+export function gateOn(launch: Launch, dev: boolean, search: string, continued: boolean): boolean {
   if (launch.context === 'icon' || launch.context === 'computer') return false;
+  if (continued && launch.context === 'android-browser') return false;
   return !(dev && new URLSearchParams(search).get('gate') === 'off');
 }
+
+/** Where this phone's browser remembers the resident chose to continue there. */
+export const CONTINUE_IN_BROWSER_KEY = 'rapha-continue-in-browser';

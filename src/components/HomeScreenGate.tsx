@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { detectLaunch, readLaunchInput } from '../lib/install/launchContext';
-import { gateOn } from '../lib/install/welcomeVariant';
+import { CONTINUE_IN_BROWSER_KEY, gateOn } from '../lib/install/welcomeVariant';
+import { applyUpdate, isUpdateReady, subscribeUpdateReady } from '../lib/appUpdate';
 import { track } from '../lib/analytics';
 import HomeScreenWelcome from '../screens/HomeScreenWelcome';
 
@@ -13,20 +14,37 @@ import HomeScreenWelcome from '../screens/HomeScreenWelcome';
  */
 export default function HomeScreenGate({ children }: { children: ReactNode }) {
   const [launch] = useState(() => detectLaunch(readLaunchInput()));
-  const gated = gateOn(launch, import.meta.env.DEV, window.location.search);
+  const [continued, setContinued] = useState(() => readContinued());
+  const gated = gateOn(launch, import.meta.env.DEV, window.location.search, continued);
 
   if (!gated) return <>{children}</>;
-  return <GatedPage launch={launch} />;
+  const onContinue = () => {
+    try { localStorage.setItem(CONTINUE_IN_BROWSER_KEY, '1'); } catch { /* still lets them in now */ }
+    void track('home_screen_continue_in_browser', {});
+    setContinued(true);
+  };
+  return <GatedPage launch={launch} onContinue={onContinue} />;
 }
 
-function GatedPage({ launch }: { launch: ReturnType<typeof detectLaunch> }) {
+function readContinued(): boolean {
+  try { return localStorage.getItem(CONTINUE_IN_BROWSER_KEY) === '1'; } catch { return false; }
+}
+
+function GatedPage({ launch, onContinue }: { launch: ReturnType<typeof detectLaunch>; onContinue: () => void }) {
+  const updateReady = useSyncExternalStore(subscribeUpdateReady, isUpdateReady);
   useEffect(() => {
     if (launch.context === 'icon' || launch.context === 'computer') return;
     void track('home_screen_gate_shown', { context: launch.context });
   }, [launch.context]);
 
-  // No update is applied from here. On Android this tab shares its service worker with
-  // the icon app, which may be mid-round; the icon app's own AppUpdater decides.
+  // A waiting update takes over here at once: nothing on this page can be lost, and a
+  // phone stuck on this page must be able to receive the fix (owner's S24+ test,
+  // 2026-12-08: without this it kept showing the old page). AppUpdater lives inside the
+  // router, which is not mounted here. On Android this tab shares its service worker
+  // with the icon app; Home in any tab already does the same, so this adds no new risk.
+  useEffect(() => {
+    if (updateReady) applyUpdate();
+  }, [updateReady]);
 
-  return <HomeScreenWelcome launch={launch} />;
+  return <HomeScreenWelcome launch={launch} onContinue={onContinue} />;
 }

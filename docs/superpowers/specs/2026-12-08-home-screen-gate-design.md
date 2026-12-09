@@ -21,6 +21,7 @@ The website in a phone's browser therefore becomes a single welcome page that le
 - No resident uses an iPhone or iPad yet, so no existing Safari profile is stranded by the change.
 - The gate is on in every deployed build, Previews and Production alike, with no bypass. A tester on a phone adds the icon for each Preview and makes a new test profile there.
 - The Android phones using v1.49.1 in a browser today are test devices only: no heads-up, staff step or "your progress is kept" copy is needed.
+- **Option B (owner, after testing on a Galaxy S24+):** an install that failed left the owner in a loop (a shortcut reopens the welcome page). On Android, the welcome page now offers "Can't add it? Continue in the browser", remembered on that phone (`rapha-continue-in-browser` in localStorage). Android's browser and icon app share data, so this makes no second resident. iPhone and in-app browsers stay strict. Event: `home_screen_continue_in_browser`.
 
 ## Goals, non-goals, anti-goals
 
