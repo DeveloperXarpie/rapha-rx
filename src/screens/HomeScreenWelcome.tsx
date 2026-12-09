@@ -88,17 +88,19 @@ export default function HomeScreenWelcome({ launch, onContinue }: { launch: Laun
           <Step n={3} icon={<TextChip>{t('homeScreen.installWord', 'Install')}</TextChip>}>
             {t('homeScreen.androidConfirm', 'Tap "Install", not "Create shortcut"')}
           </Step>
-          <Step n={4} icon={<AppIcon />}>{t('homeScreen.openIcon', 'Open Rapha Rx from your home screen')}</Step>
+          <Step n={4} icon={<AppIcon />}>
+            {t('homeScreen.openIconAndroid', 'Open Rapha Rx from your home screen or your apps')}
+          </Step>
         </Steps>
       );
       break;
     case 'android-done':
-      title = t('homeScreen.done', 'Done. Open Rapha Rx from your home screen.');
-      body = <BigIcon />;
+      title = t('homeScreen.done', 'Done. Open Rapha Rx from your home screen or your apps.');
+      body = <><BigIcon /><NotOnHome /></>;
       break;
     case 'already-added':
-      title = t('homeScreen.alreadyAdded', 'Rapha Rx is on your home screen. Open it from there.');
-      body = <BigIcon />;
+      title = t('homeScreen.alreadyAdded', 'Rapha Rx is on this phone. Open it from your home screen or your apps.');
+      body = <><BigIcon /><NotOnHome /></>;
       break;
     case 'open-in-browser':
       title = t('homeScreen.inAppTitle', 'Open this page in {{browser}}', { browser });
@@ -205,6 +207,19 @@ function Note({ icon, children }: { icon: ReactNode; children: ReactNode }) {
       <span aria-hidden="true" style={{ width: 28, height: 28 }} className="shrink-0">{icon}</span>
       {children}
     </span>
+  );
+}
+
+/*
+ * Some Android phones (the owner's Galaxy S24+, 2026-12-09) put an installed app in the
+ * apps list only, never on the home screen, whatever the launcher setting says.
+ */
+function NotOnHome() {
+  const { t } = useTranslation();
+  return (
+    <p className="text-body-md text-caption-text text-center">
+      {t('homeScreen.notOnHome', 'Not on your home screen? Swipe up to see your apps, then hold Rapha Rx and drag it to the home screen.')}
+    </p>
   );
 }
 

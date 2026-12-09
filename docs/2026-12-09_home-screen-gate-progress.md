@@ -12,7 +12,7 @@
 |---|---|---|
 | v1.51.0 (`9ecea39`) | Phones and tablets run the app only from the home-screen icon; a browser tab shows the welcome page | Pushed; never on Production |
 | v1.51.1 (`08c4b55`) | Option B: Android can "Continue in the browser" (remembered on the phone); a waiting update takes over on the welcome page | **Live on Production 2026-12-09** |
-| v1.51.2 (proposed) | Android wording: "open it from your home screen or your apps", plus a drag hint | Waiting for owner go-ahead |
+| v1.53.1 | Android wording: "open it from your home screen or your apps", plus a drag hint | Built (owner go-ahead 2026-12-09); not yet pushed |
 
 ## 2. What the owner's tests on a Galaxy S24+ showed (2026-12-08 and 2026-12-09)
 
@@ -36,10 +36,10 @@
 
 ## 3. Open
 
-- **Wording fix (v1.51.2, proposed):** on Android the done message, the "already added" message and step 4 of the menu steps all say "open it from your home screen", which is wrong on phones like the S24+.
+- **Wording fix (built in v1.53.1, was proposed as v1.51.2):** on Android the done message, the "already added" message and step 4 of the menu steps all say "open it from your home screen", which is wrong on phones like the S24+.
   Proposed: "Done. Open Rapha Rx from your home screen or your apps.", "Rapha Rx is on this phone. Open it from your home screen or your apps.", step 4 "Open Rapha Rx from your home screen or your apps", and a hint "Not on your home screen? Swipe up to see your apps, then hold Rapha Rx and drag it to the home screen."
   Android only; iPhone always puts the icon on the home screen. Hindi and Kannada as drafts for the native-speaker check.
-- **Staff setup guide:** after installing, drag Rapha Rx from the apps list to the home screen.
+- **Staff setup guide:** after installing, drag Rapha Rx from the apps list to the home screen. There is no staff guide in the repo yet; this step goes in it when one is written.
 - **Option for later: an Android wrapper (Trusted Web Activity).** The same site full screen, installed like a store app, so the launcher may place the icon by itself (unconfirmed).
   Costs a Google Play developer account and listing, or an APK installed by hand, and a store release when the wrapper changes. Consider if staff setup is a problem in the pilot.
 - **Still to test:** the whole flow on a real iPhone; the update taking over on the welcome page, on a real phone.

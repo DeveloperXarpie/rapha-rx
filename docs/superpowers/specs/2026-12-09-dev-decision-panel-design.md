@@ -36,7 +36,7 @@ Today these decisions leave only their results behind (round log, store), never 
   - category: crossed 600 s at round end, completed, next unlocked;
   - help turned on (board second);
   - day: rolled over to a new date, or held by a game visit past midnight;
-  - summary scores per skill as their fraction (for example `12/20 = 60`), with the rounds counted and those left out (helped, not finished, extra).
+  - summary scores per skill, with the rounds counted and those left out (helped, not finished, extra, level jumper). The fraction behind each score (for example `12/20 = 60`) is not shown: owner, 2026-12-09, "no need".
 - **Who sees it:** the existing dev gate, `debugAllowed` (`npm run dev`, or a test profile in any build). Residents never see it, and nothing is logged when the gate is shut.
 - **Open and close:** a small DEV tab on the right edge and Alt+Shift+D toggle it (Claude's call after the plan review: Ctrl+Shift+D is the browsers' "bookmark all tabs"); collapsed, only the tab shows, so it never covers the board. Clear and Copy buttons (Copy puts the log on the clipboard as text).
 - **The game's own result is the truth (after the plan review):** the panel prints the outcome the game reported and the numbers behind it; a Shopping List second trip is "not graded"; if the rule would have judged differently it says MISMATCH.
