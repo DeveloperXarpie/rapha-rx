@@ -14,6 +14,7 @@ import GameCardFrame from '../components/chrome/GameCardFrame';
 import Accolade from '../components/chrome/Accolade';
 import { Button } from '../components/ui/Button';
 import { BRAND, SCORE_UI, type GameCategory } from '../styles/tokens';
+import { textPx } from '../styles/textSize';
 
 /** The category's existing display name key, for the unlock banner. */
 const CATEGORY_NAME: Record<GameCategory, { key: string; fallback: string }> = {
@@ -41,7 +42,7 @@ function BandBar({ band, colour }: { band: number; colour: string }) {
           flexShrink: 0, minWidth: 48, height: 48, borderRadius: 24, padding: '0 6px',
           background: SCORE_UI.disc, color: '#FFFFFF',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 20, fontWeight: 800,
+          fontSize: textPx(20), fontWeight: 800,
         }}
       >
         {t('scoreCard.outOfFive', '{{band}}/5', { band })}
@@ -81,7 +82,7 @@ export function ScoreCardView({ game, data, unlocked, onContinue, onClose }: Vie
       )}
       <p
         className="font-baloo"
-        style={{ marginTop: 8, fontSize: 18, fontWeight: 700, letterSpacing: '0.12em', color: SCORE_UI.label }}
+        style={{ marginTop: 8, fontSize: textPx(18), fontWeight: 700, letterSpacing: '0.12em', color: SCORE_UI.label }}
       >
         {t(title.key, title.fallback)}
       </p>
@@ -95,10 +96,10 @@ export function ScoreCardView({ game, data, unlocked, onContinue, onClose }: Vie
               style={{ background: SCORE_UI.card, borderRadius: 20, padding: '12px 16px 14px' }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-                <span style={{ fontSize: 24, fontWeight: 800, textAlign: 'left' }}>
+                <span style={{ fontSize: textPx(24), fontWeight: 800, textAlign: 'left' }}>
                   {t(SKILLS[card.skill].nameKey, card.skill)}
                 </span>
-                <span style={{ fontSize: 19, fontWeight: 700, color: colour, textAlign: 'right' }}>
+                <span style={{ fontSize: textPx(19), fontWeight: 700, color: colour, textAlign: 'right' }}>
                   {t(BAND_WORD_KEYS[card.band], '')}
                 </span>
               </div>
@@ -111,7 +112,7 @@ export function ScoreCardView({ game, data, unlocked, onContinue, onClose }: Vie
           <Accolade word={t(data.accoladeKey, '')} />
         ) : (
           <div role="status" className="flex-1 flex items-center justify-center" style={{ textAlign: 'center' }}>
-            <p style={{ fontSize: 22, lineHeight: 1.35 }}>
+            <p style={{ fontSize: textPx(22), lineHeight: 1.35 }}>
               {t('scoreCard.thanks', 'Thank you for playing today.')}
             </p>
           </div>
@@ -125,7 +126,7 @@ export function ScoreCardView({ game, data, unlocked, onContinue, onClose }: Vie
           style={{
             marginTop: 12, padding: '10px 18px', borderRadius: 16,
             background: SCORE_UI.card, color: BRAND.lime,
-            fontSize: 22, fontWeight: 700, lineHeight: 1.3, textAlign: 'center',
+            fontSize: textPx(22), fontWeight: 700, lineHeight: 1.3, textAlign: 'center',
           }}
         >
           {t('scoreCard.unlocked', '{{category}} is now unlocked!', {

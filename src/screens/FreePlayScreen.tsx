@@ -10,6 +10,7 @@ import ScreenBlue from '../components/chrome/ScreenBlue';
 import GameTile from '../components/chrome/GameTile';
 import { BRAND } from '../styles/tokens';
 import type { GameCategory } from '../styles/tokens';
+import { textPx } from '../styles/textSize';
 
 const SECTIONS: { category: GameCategory; labelKey: string; fallback: string }[] = [
   { category: 'memory',    labelKey: 'category.memory',    fallback: 'Cognitive Memory' },
@@ -74,10 +75,10 @@ export default function FreePlayScreen() {
             this screen that are not a game's name. The subtitle in particular was
             being read as a caption on the title rather than as an instruction.
           */}
-          <h1 className="font-baloo" style={{ fontSize: 34, fontWeight: 800, color: '#FFFFFF' }}>
+          <h1 className="font-baloo" style={{ fontSize: textPx(34), fontWeight: 800, color: '#FFFFFF' }}>
             {t('freePlay.title', 'Free Play')}
           </h1>
-          <p className="font-baloo" style={{ fontSize: 24, fontWeight: 700, color: BRAND.cyan }}>
+          <p className="font-baloo" style={{ fontSize: textPx(24), fontWeight: 700, color: BRAND.cyan }}>
             {t('freePlay.subtitle', 'Choose any game you would like to play.')}
           </p>
         </div>
@@ -97,7 +98,7 @@ export default function FreePlayScreen() {
             <p
               className="font-baloo"
               style={{
-                fontSize: 26, fontWeight: 800, letterSpacing: '0.05em',
+                fontSize: textPx(26), fontWeight: 800, letterSpacing: '0.05em',
                 color: BRAND.cyanBright, marginBottom: 14,
               }}
             >

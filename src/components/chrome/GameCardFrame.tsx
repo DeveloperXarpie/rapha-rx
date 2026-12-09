@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KIT_COLOURS } from '../../lib/uiKit';
 import { SCORE_UI } from '../../styles/tokens';
+import { textPx } from '../../styles/textSize';
 
 interface Props {
   /** The game's splash art, cover-cropped behind the panel. */
@@ -70,7 +71,7 @@ export default function GameCardFrame({ art, onClose, children }: Props) {
           width: 44, height: 44, borderRadius: '50%',
           border: '1px solid rgba(255,255,255,0.6)',
           background: 'rgba(10,20,40,0.45)',
-          color: '#FFFFFF', fontSize: 20, lineHeight: 1,
+          color: '#FFFFFF', fontSize: textPx(20), lineHeight: 1,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           cursor: 'pointer',
         }}

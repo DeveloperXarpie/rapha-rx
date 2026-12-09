@@ -11,6 +11,7 @@ import AppFrame from '../components/chrome/AppFrame';
 import ScreenBlue from '../components/chrome/ScreenBlue';
 import { Button } from '../components/ui/Button';
 import { BRAND } from '../styles/tokens';
+import { textPx } from '../styles/textSize';
 
 /**
  * Matches a name against every profile on the device. Replaces the login step
@@ -67,7 +68,7 @@ export default function SignInScreen() {
 
           <h1
             className="font-baloo"
-            style={{ marginTop: 20, fontSize: 24, fontWeight: 700, color: '#FFFFFF' }}
+            style={{ marginTop: 20, fontSize: textPx(24), fontWeight: 700, color: '#FFFFFF' }}
           >
             {t('signin.title', 'Sign in')}
           </h1>
@@ -81,16 +82,16 @@ export default function SignInScreen() {
             style={{
               width: '100%', maxWidth: 320, minHeight: 62, marginTop: 16,
               borderRadius: 16, border: '2px solid #D3DBEA', background: '#FFFFFF',
-              color: '#1B2438', fontSize: 19, padding: '0 16px', textAlign: 'center',
+              color: '#1B2438', fontSize: textPx(19), padding: '0 16px', textAlign: 'center',
             }}
           />
 
-          <p className="font-baloo" style={{ marginTop: 10, fontSize: 17, color: BRAND.cyan }}>
+          <p className="font-baloo" style={{ marginTop: 10, fontSize: textPx(17), color: BRAND.cyan }}>
             {t('signin.help', "We'll match your Name to your existing study profile.")}
           </p>
 
           {search && matches.length === 0 && (
-            <p role="status" className="font-baloo" style={{ marginTop: 16, fontSize: 17, color: '#FFD5D5' }}>
+            <p role="status" className="font-baloo" style={{ marginTop: 16, fontSize: textPx(17), color: '#FFD5D5' }}>
               {t('signin.noMatch', 'No profile found with that name.')}
             </p>
           )}
@@ -110,15 +111,15 @@ export default function SignInScreen() {
                   className="font-baloo"
                   style={{
                     width: '100%', minHeight: 66, padding: '10px 18px', textAlign: 'left',
-                    color: '#10237E', fontSize: 21, background: 'transparent',
+                    color: '#10237E', fontSize: textPx(21), background: 'transparent',
                     borderTop: i === 0 ? 'none' : '1px solid rgba(16,35,126,0.12)',
                   }}
                 >
                   {p.nickname || p.firstName}
                   {p.testProfile && (
-                    <span className="font-mono" style={{ marginLeft: 10, fontSize: 12, color: '#B26B00' }}>TEST</span>
+                    <span className="font-mono" style={{ marginLeft: 10, fontSize: textPx(12), color: '#B26B00' }}>TEST</span>
                   )}
-                  <span style={{ display: 'block', fontSize: 15, color: '#5A6B99' }}>
+                  <span style={{ display: 'block', fontSize: textPx(15), color: '#5A6B99' }}>
                     {prescriberName(p.careHomeId)}
                   </span>
                 </button>

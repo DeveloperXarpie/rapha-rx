@@ -6,6 +6,7 @@ import ScreenBlue from '../components/chrome/ScreenBlue';
 import { Button } from '../components/ui/Button';
 import { BRAND } from '../styles/tokens';
 import pkg from '../../package.json';
+import { textPx } from '../styles/textSize';
 
 /** Taps on the version label that reveal "New test profile". */
 const TEST_UNLOCK_TAPS = 5;
@@ -34,7 +35,7 @@ export default function SplashScreen() {
           <p
             className="font-baloo"
             style={{
-              marginTop: 18, fontSize: 21, fontWeight: 500,
+              marginTop: 18, fontSize: textPx(21), fontWeight: 500,
               color: BRAND.cyan, textWrap: 'pretty',
             }}
           >
@@ -68,7 +69,7 @@ export default function SplashScreen() {
 
           <p
             className="font-baloo"
-            style={{ marginTop: 14, fontSize: 17, color: BRAND.cyan }}
+            style={{ marginTop: 14, fontSize: textPx(17), color: BRAND.cyan }}
           >
             {t('splash.alreadyMember', 'Already a Member?')}
           </p>
@@ -87,7 +88,7 @@ export default function SplashScreen() {
           <button
             type="button"
             onClick={() => setVersionTaps((n) => n + 1)}
-            style={{ marginTop: 14, fontSize: 10, color: 'rgba(255,255,255,0.45)' }}
+            style={{ marginTop: 14, fontSize: textPx(10), color: 'rgba(255,255,255,0.45)' }}
           >
             v{pkg.version}
           </button>
@@ -96,7 +97,7 @@ export default function SplashScreen() {
               type="button"
               onClick={() => navigate('/signup?test=1')}
               className="font-mono"
-              style={{ fontSize: 12, color: '#FFE9A8', border: '1px dashed #FFE9A8', borderRadius: 4, padding: '4px 10px' }}
+              style={{ fontSize: textPx(12), color: '#FFE9A8', border: '1px dashed #FFE9A8', borderRadius: 4, padding: '4px 10px' }}
             >
               New test profile
             </button>

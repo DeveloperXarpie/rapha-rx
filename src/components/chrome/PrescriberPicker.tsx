@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PRESCRIBERS } from '../../lib/prescribers';
 import { BRAND } from '../../styles/tokens';
+import { textPx } from '../../styles/textSize';
 
 interface Props {
   /** Highlighted as current, if the resident already has one. */
@@ -67,7 +68,7 @@ export default function PrescriberPicker({ selectedId, onSelect, onClose }: Prop
       >
         <p
           className="font-baloo"
-          style={{ fontSize: 21, fontWeight: 700, color: '#FFFFFF', textAlign: 'center', marginBottom: 14 }}
+          style={{ fontSize: textPx(21), fontWeight: 700, color: '#FFFFFF', textAlign: 'center', marginBottom: 14 }}
         >
           {t('signup.prescribedBy', 'Recommended by')}
         </p>
@@ -86,12 +87,12 @@ export default function PrescriberPicker({ selectedId, onSelect, onClose }: Prop
                 border: '2px solid #D3DBEA',
                 boxShadow: p.id === selectedId ? `0 0 0 3px ${BRAND.cyanBright}` : 'none',
                 background: '#FFFFFF', color: '#1B2438',
-                fontSize: 19, textAlign: 'left', padding: '10px 16px',
+                fontSize: textPx(19), textAlign: 'left', padding: '10px 16px',
               }}
             >
               {p.name}
               {p.site && (
-                <span style={{ display: 'block', fontSize: 15, color: '#6B7690' }}>{p.site}</span>
+                <span style={{ display: 'block', fontSize: textPx(15), color: '#6B7690' }}>{p.site}</span>
               )}
             </button>
           ))}

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { tileArt, type GameCatalogEntry } from '../../lib/gameCatalog';
 import { BRAND } from '../../styles/tokens';
 import type { GameCategory } from '../../styles/tokens';
+import { textPx } from '../../styles/textSize';
 
 const CATEGORY_LABEL_KEY: Record<GameCategory, string> = {
   memory:    'category.memory',
@@ -49,15 +50,15 @@ export default function GameRow({ game, lastLevel, onClick }: Props) {
       <div style={{ minWidth: 0 }}>
         <p
           className="font-baloo"
-          style={{ fontSize: 14, fontWeight: 700, letterSpacing: '0.12em', color: BRAND.cyan }}
+          style={{ fontSize: textPx(14), fontWeight: 700, letterSpacing: '0.12em', color: BRAND.cyan }}
         >
           {t(CATEGORY_LABEL_KEY[game.category], CATEGORY_FALLBACK[game.category]).toUpperCase()}
         </p>
-        <p className="font-baloo" style={{ fontSize: 21, fontWeight: 700, color: '#FFFFFF' }}>
+        <p className="font-baloo" style={{ fontSize: textPx(21), fontWeight: 700, color: '#FFFFFF' }}>
           {t(game.nameKey, game.id)}
         </p>
         {lastLevel != null && (
-          <p className="font-baloo" style={{ fontSize: 18, fontWeight: 700, color: BRAND.lime }}>
+          <p className="font-baloo" style={{ fontSize: textPx(18), fontWeight: 700, color: BRAND.lime }}>
             {t('home.lastLevel', 'Last time: level {{level}}', { level: lastLevel })}
           </p>
         )}

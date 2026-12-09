@@ -5,6 +5,20 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * The text-size setting, on <html> (AppShell, main.tsx). Only text sized with
+ * textPx() (styles/textSize.ts) follows it. The root font size stays put, so rem -
+ * all of Tailwind's sizes and spacing, game boards included - does not move.
+ *
+ * MUST stay outside @layer: Tailwind drops a layered rule whose class it cannot
+ * find in the source, and these are only ever written as `text-size-${size}`. Inside
+ * @layer base they never reached the stylesheet, so the setting did nothing (QC 29).
+ * textSize.test.ts holds this.
+ */
+html.text-size-normal { --text-scale: 1; }
+html.text-size-large  { --text-scale: 1.125; }
+html.text-size-xlarge { --text-scale: 1.25; }
+
 @layer base {
   body {
     @apply text-body-text font-sans;
@@ -13,11 +27,6 @@
       linear-gradient(180deg, #f8f9fc 0%, #eef2f8 100%);
     font-size: 1rem;
   }
-
-  /* Text size overrides applied to <html> */
-  html.text-size-normal { font-size: 100% !important; }
-  html.text-size-large  { font-size: 112.5% !important; }
-  html.text-size-xlarge { font-size: 125% !important; }
 
   /*
    * A definite height all the way down to #root, so that `h-full` resolves for anything

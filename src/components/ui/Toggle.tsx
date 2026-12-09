@@ -1,3 +1,5 @@
+import { textPx } from '../../styles/textSize';
+
 interface ToggleProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -16,7 +18,11 @@ export function Toggle({ checked, onChange, label, ariaLabel, tone = 'light' }: 
     <label className="flex items-center gap-4 cursor-pointer min-h-[80px]">
       {label && (
         <span
-          className={`text-body-md font-medium flex-1 ${tone === 'dark' ? 'text-white' : 'text-body-text'}`}
+          className={`flex-1 ${
+            // dark is Settings, where 16px read too small (QC 15).
+            tone === 'dark' ? 'font-baloo font-bold text-white' : 'text-body-md font-medium text-body-text'
+          }`}
+          style={tone === 'dark' ? { fontSize: textPx(22) } : undefined}
         >
           {label}
         </span>

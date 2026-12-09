@@ -18,6 +18,7 @@ import SkillRing from '../components/chrome/SkillRing';
 import HistoryMetrics from '../components/chrome/HistoryMetrics';
 import { Button } from '../components/ui/Button';
 import { SCORE_UI, type GameCategory } from '../styles/tokens';
+import { textPx } from '../styles/textSize';
 
 const EMPTY: Summary = { rings: [], average: null, headlineKey: null };
 const NO_HISTORY: History = { dates: [], rows: [] };
@@ -82,10 +83,10 @@ export default function CategorySummary() {
           alignItems: 'center', padding: '24px 20px 0', textAlign: 'center', overflowY: 'auto',
         }}
       >
-        <h1 style={{ fontSize: 32, fontWeight: 800, lineHeight: 1.15, color: '#FFFFFF' }}>
+        <h1 style={{ fontSize: textPx(32), fontWeight: 800, lineHeight: 1.15, color: '#FFFFFF' }}>
           {t(YOUR_DOMAIN[cat].key, YOUR_DOMAIN[cat].fallback)}
         </h1>
-        <p style={{ fontSize: 24, fontWeight: 700, color: SCORE_UI.label }}>
+        <p style={{ fontSize: textPx(24), fontWeight: 700, color: SCORE_UI.label }}>
           {t('summary.performanceToday', 'Performance today')}
         </p>
 
@@ -111,7 +112,7 @@ export default function CategorySummary() {
         {summary.headlineKey && (
           <p
             className="font-baloo"
-            style={{ marginTop: 22, fontSize: 24, fontWeight: 800, color: SCORE_UI.headline }}
+            style={{ marginTop: 22, fontSize: textPx(24), fontWeight: 800, color: SCORE_UI.headline }}
           >
             {t(summary.headlineKey, '')}
           </p>

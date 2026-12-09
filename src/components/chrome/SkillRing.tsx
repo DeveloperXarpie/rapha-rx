@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { RingChange } from '../../lib/scoring/summary';
 import { useReducedMotion } from '../../lib/useReducedMotion';
 import { SCORE_UI } from '../../styles/tokens';
+import { textPx } from '../../styles/textSize';
 
 const SIZE = 132;
 const STROKE = 14;
@@ -27,7 +28,7 @@ export default function SkillRing({ label, score, colour, change }: {
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
       }}
     >
-      <p className="font-baloo" style={{ fontSize: 16, fontWeight: 800, letterSpacing: '0.06em' }}>
+      <p className="font-baloo" style={{ fontSize: textPx(16), fontWeight: 800, letterSpacing: '0.06em' }}>
         {label.toUpperCase()}
       </p>
       <div style={{ position: 'relative', width: SIZE, height: SIZE }}>
@@ -46,15 +47,15 @@ export default function SkillRing({ label, score, colour, change }: {
             alignItems: 'center', justifyContent: 'center', lineHeight: 1,
           }}
         >
-          <span style={{ fontSize: 36, fontWeight: 800 }}>{score}</span>
-          <span style={{ fontSize: 13, marginTop: 4, color: '#FFFFFF' }}>
+          <span style={{ fontSize: textPx(36), fontWeight: 800 }}>{score}</span>
+          <span style={{ fontSize: textPx(13), marginTop: 4, color: '#FFFFFF' }}>
             {t('summary.ofHundred', 'of 100')}
           </span>
         </div>
       </div>
       {change && (
         <p
-          style={{ fontSize: 14, fontWeight: 700, color: colour, textAlign: 'center' }}
+          style={{ fontSize: textPx(14), fontWeight: 700, color: colour, textAlign: 'center' }}
           aria-label={t('summary.sinceLast', '{{delta}} since last session', {
             delta: change.delta > 0 ? `+${change.delta}` : String(change.delta),
           })}

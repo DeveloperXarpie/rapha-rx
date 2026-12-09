@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { tileArt, type GameCatalogEntry } from '../../lib/gameCatalog';
+import { textPx } from '../../styles/textSize';
 
 /**
  * A free-play grid tile. Games with no commissioned art fall back to their
@@ -39,7 +40,7 @@ export default function GameTile({
          * three-column grid at this size, which is why the grid's rows are free to
          * stretch rather than being a fixed height.
          */
-        style={{ fontSize: 17, fontWeight: 700, color: '#FFFFFF', marginTop: 8, lineHeight: 1.2 }}
+        style={{ fontSize: textPx(17), fontWeight: 700, color: '#FFFFFF', marginTop: 8, lineHeight: 1.2 }}
       >
         {t(game.nameKey, game.id)}
       </p>

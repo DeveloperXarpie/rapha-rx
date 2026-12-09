@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button';
 import { BRAND } from '../styles/tokens';
 import pkg from '../../package.json';
 import type { Language, TextSize } from '../styles/tokens';
+import { textPx } from '../styles/textSize';
 
 const CARD: React.CSSProperties = {
   position: 'relative',
@@ -32,12 +33,7 @@ export default function SettingsScreen() {
     if (key === 'language') {
       i18n.changeLanguage(value as string);
     }
-    if (key === 'textSize') {
-      document.documentElement.className = document.documentElement.className
-        .replace(/\btext-size-\w+\b/g, '')
-        .trim();
-      document.documentElement.classList.add(`text-size-${value}`);
-    }
+    // textSize needs nothing here: AppShell puts the class on <html> when the setting changes.
   }
 
   const LANGS: { code: Language; label: string }[] = [
@@ -59,7 +55,7 @@ export default function SettingsScreen() {
   function pill(active: boolean): React.CSSProperties {
     return {
       minHeight: 56, padding: '0 18px', borderRadius: 16,
-      fontSize: 17, fontWeight: 700,
+      fontSize: textPx(20), fontWeight: 700,
       border: `2px solid ${active ? '#FFFFFF' : 'rgba(255,255,255,0.28)'}`,
       background: active ? 'rgba(255,255,255,0.18)' : 'transparent',
       color: '#FFFFFF',
@@ -67,7 +63,7 @@ export default function SettingsScreen() {
   }
 
   const heading: React.CSSProperties = {
-    fontSize: 11, fontWeight: 700, letterSpacing: '0.12em',
+    fontSize: textPx(16), fontWeight: 700, letterSpacing: '0.12em',
     color: BRAND.cyanBright, marginBottom: 10,
   };
 
@@ -81,13 +77,13 @@ export default function SettingsScreen() {
             style={{
               width: 44, height: 44, borderRadius: '50%',
               border: '1px solid rgba(255,255,255,0.5)',
-              background: 'rgba(10,20,40,0.35)', color: '#FFFFFF', fontSize: 20,
+              background: 'rgba(10,20,40,0.35)', color: '#FFFFFF', fontSize: textPx(24),
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >
             &#8592;
           </button>
-          <h1 className="font-baloo" style={{ fontSize: 24, fontWeight: 700, color: '#FFFFFF' }}>
+          <h1 className="font-baloo" style={{ fontSize: textPx(30), fontWeight: 700, color: '#FFFFFF' }}>
             {t('settings.title')}
           </h1>
         </div>
@@ -139,7 +135,7 @@ export default function SettingsScreen() {
         {profile && (
           <section style={CARD}>
             <p className="font-baloo" style={heading}>{t('settings.profile')}</p>
-            <p className="font-baloo" style={{ fontSize: 21, fontWeight: 700, color: '#FFFFFF' }}>
+            <p className="font-baloo" style={{ fontSize: textPx(24), fontWeight: 700, color: '#FFFFFF' }}>
               {profile.nickname || profile.firstName}
             </p>
 
@@ -153,10 +149,10 @@ export default function SettingsScreen() {
                 color: '#FFFFFF', padding: '10px 16px',
               }}
             >
-              <span style={{ display: 'block', fontSize: 13, color: BRAND.cyan }}>
+              <span style={{ display: 'block', fontSize: textPx(17), color: BRAND.cyan }}>
                 {t('settings.prescriber', 'Recommended by')}
               </span>
-              <span style={{ fontSize: 19, fontWeight: 700 }}>
+              <span style={{ fontSize: textPx(21), fontWeight: 700 }}>
                 {prescriberName(profile.careHomeId)}
               </span>
             </div>
@@ -171,7 +167,7 @@ export default function SettingsScreen() {
 
         <p
           className="font-baloo"
-          style={{ textAlign: 'center', marginTop: 18, fontSize: 15, color: BRAND.muted }}
+          style={{ textAlign: 'center', marginTop: 18, fontSize: textPx(16), color: BRAND.muted }}
         >
           {t('app.name')} v{pkg.version}
         </p>

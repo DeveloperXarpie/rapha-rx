@@ -12,6 +12,7 @@ import ScreenTransition from '../components/chrome/ScreenTransition';
 import PrescriberPicker from '../components/chrome/PrescriberPicker';
 import { Button } from '../components/ui/Button';
 import { BRAND } from '../styles/tokens';
+import { textPx } from '../styles/textSize';
 
 /*
  * Age is collected and never stored - it reaches no UserProfile field, no Dexie
@@ -94,15 +95,15 @@ export default function SignupScreen() {
     }
   }
 
-  const label = { color: BRAND.cyan, fontSize: 20 } as const;
+  const label = { color: BRAND.cyan, fontSize: textPx(20) } as const;
   const field = {
     width: '100%', maxWidth: 320, minHeight: 62, marginTop: 8,
     borderRadius: 16, border: '2px solid #D3DBEA', background: '#FFFFFF',
-    color: '#1B2438', fontSize: 23, padding: '0 16px', textAlign: 'center',
+    color: '#1B2438', fontSize: textPx(23), padding: '0 16px', textAlign: 'center',
   } as const;
   /** The captions under each field. Cyan, sized 20% above the prototype for legibility. */
   const hint = {
-    maxWidth: 320, margin: '10px 4px 0', fontSize: 20, lineHeight: 1.3,
+    maxWidth: 320, margin: '10px 4px 0', fontSize: textPx(20), lineHeight: 1.3,
     fontWeight: 600, color: BRAND.cyan, textWrap: 'pretty',
   } as const;
 
@@ -158,7 +159,7 @@ export default function SignupScreen() {
                     fullWidth
                     size="md"
                     onClick={() => setPickerOpen(true)}
-                    trailing={<span aria-hidden="true" style={{ fontSize: 15 }}>&#9660;</span>}
+                    trailing={<span aria-hidden="true" style={{ fontSize: textPx(15) }}>&#9660;</span>}
                   >
                     {t('signup.prescribedBy', 'Recommended by')}
                   </Button>
@@ -171,7 +172,7 @@ export default function SignupScreen() {
                 </p>
 
                 {error && (
-                  <p role="alert" className="font-baloo" style={{ marginTop: 12, fontSize: 20, color: '#FFD5D5' }}>
+                  <p role="alert" className="font-baloo" style={{ marginTop: 12, fontSize: textPx(20), color: '#FFD5D5' }}>
                     {error}
                   </p>
                 )}
@@ -186,29 +187,29 @@ export default function SignupScreen() {
               </>
             ) : (
               <>
-                <h1 className="font-baloo" style={{ fontSize: 26, fontWeight: 700, color: '#FFFFFF' }}>
+                <h1 className="font-baloo" style={{ fontSize: textPx(26), fontWeight: 700, color: '#FFFFFF' }}>
                   {t('signup.confirmTitle', 'Welcome')}
                 </h1>
-                <p className="font-baloo" style={{ marginTop: 12, fontSize: 24, fontWeight: 700, color: '#FFFFFF' }}>
+                <p className="font-baloo" style={{ marginTop: 12, fontSize: textPx(24), fontWeight: 700, color: '#FFFFFF' }}>
                   {name.trim()}
                 </p>
                 {testProfile && (
-                  <p className="font-mono" style={{ marginTop: 6, fontSize: 14, color: '#FFE9A8' }}>
+                  <p className="font-mono" style={{ marginTop: 6, fontSize: textPx(14), color: '#FFE9A8' }}>
                     TEST PROFILE
                   </p>
                 )}
-                <p className="font-baloo" style={{ marginTop: 6, fontSize: 19, color: BRAND.cyan }}>
+                <p className="font-baloo" style={{ marginTop: 6, fontSize: textPx(19), color: BRAND.cyan }}>
                   {prescriberId ? prescriberName(prescriberId) : ''}
                 </p>
 
-                <p className="font-baloo" style={{ marginTop: 20, fontSize: 19, color: BRAND.cyan }}>
+                <p className="font-baloo" style={{ marginTop: 20, fontSize: textPx(19), color: BRAND.cyan }}>
                   {now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
                   {' · '}
                   {now.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}
                 </p>
 
                 {error && (
-                  <p role="alert" className="font-baloo" style={{ marginTop: 12, fontSize: 17, color: '#FFD5D5' }}>
+                  <p role="alert" className="font-baloo" style={{ marginTop: 12, fontSize: textPx(17), color: '#FFD5D5' }}>
                     {error}
                   </p>
                 )}

@@ -5,6 +5,7 @@ import { skillColour } from '../../lib/scoring/colours';
 import type { HistoryMetrics as History } from '../../lib/scoring/summary';
 import { useReducedMotion } from '../../lib/useReducedMotion';
 import { SCORE_UI } from '../../styles/tokens';
+import { textPx } from '../../styles/textSize';
 
 const BAR_AREA = 56;
 
@@ -57,7 +58,7 @@ export default function HistoryMetrics({ history, today }: { history: History; t
         style={{
           width: '100%', minHeight: 52, padding: '0 18px', borderRadius: 14, border: 'none',
           background: SCORE_UI.historyFace, boxShadow: `0 4px 0 ${SCORE_UI.historyEdge}`,
-          color: SCORE_UI.historyInk, fontSize: 17, fontWeight: 800, letterSpacing: '0.06em',
+          color: SCORE_UI.historyInk, fontSize: textPx(17), fontWeight: 800, letterSpacing: '0.06em',
           display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative',
           cursor: 'pointer',
         }}
@@ -84,7 +85,7 @@ export default function HistoryMetrics({ history, today }: { history: History; t
           background: SCORE_UI.ringCard, textAlign: 'left',
         }}
       >
-        <p style={{ fontSize: 16, fontWeight: 700, color: SCORE_UI.label, textAlign: 'center' }}>
+        <p style={{ fontSize: textPx(16), fontWeight: 700, color: SCORE_UI.label, textAlign: 'center' }}>
           {firstTime
             ? t('summary.history.firstTime', 'Your history starts today. Come back tomorrow!')
             : t('summary.history.subtitle', 'Your last {{count}} sessions', { count: history.dates.length })}
@@ -97,7 +98,7 @@ export default function HistoryMetrics({ history, today }: { history: History; t
               const name = t(SKILLS[row.skill].nameKey, row.skill);
               return (
                 <div key={row.skill} style={{ marginTop: 12 }}>
-                  <p style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 17, fontWeight: 800 }}>
+                  <p style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: textPx(17), fontWeight: 800 }}>
                     <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 6, background: colour }} />
                     {name}
                   </p>
@@ -117,7 +118,7 @@ export default function HistoryMetrics({ history, today }: { history: History; t
                           aria-label={label}
                           style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end' }}
                         >
-                          <span aria-hidden="true" style={{ fontSize: 14, fontWeight: 700, color: score === null ? SCORE_UI.label : '#FFFFFF' }}>
+                          <span aria-hidden="true" style={{ fontSize: textPx(14), fontWeight: 700, color: score === null ? SCORE_UI.label : '#FFFFFF' }}>
                             {score ?? '-'}
                           </span>
                           <span
@@ -144,7 +145,7 @@ export default function HistoryMetrics({ history, today }: { history: History; t
                 <span
                   key={date}
                   style={{
-                    fontSize: 13, lineHeight: 1.2, textAlign: 'center', color: SCORE_UI.label,
+                    fontSize: textPx(13), lineHeight: 1.2, textAlign: 'center', color: SCORE_UI.label,
                     fontWeight: date === today ? 800 : 600,
                   }}
                 >
