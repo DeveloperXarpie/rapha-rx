@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-  arm, disarm, isArmed, isFullscreen, isSupported, enter, exit,
+  arm, disarm, isArmed, isFullscreen, isSupported, enter, exit, grantsActivation,
   type FullscreenDoc,
 } from '../fullscreen';
 
@@ -81,6 +81,12 @@ describe('entering', () => {
     expect(calls.request).toBe(0);
   });
 
+  it('does nothing when the app was launched fullscreen (the installed Android app)', async () => {
+    const { doc, calls } = fakeDoc();
+    await enter(doc, () => true);
+    expect(calls.request).toBe(0);
+  });
+
   it('swallows a refused request rather than throwing', async () => {
     const { doc } = fakeDoc({ reject: true });
     await expect(enter(doc)).resolves.toBeUndefined();
@@ -124,5 +130,19 @@ describe('fullscreen state', () => {
   it('reads the current state off the document', () => {
     expect(isFullscreen(fakeDoc({ fullscreen: true }).doc)).toBe(true);
     expect(isFullscreen(fakeDoc().doc)).toBe(false);
+  });
+});
+
+describe('which tap may re-enter (QC 10)', () => {
+  it("is a mouse's pointerdown", () => {
+    expect(grantsActivation({ type: 'pointerdown', pointerType: 'mouse' })).toBe(true);
+    expect(grantsActivation({ type: 'pointerup', pointerType: 'mouse' })).toBe(false);
+  });
+
+  it("is a finger's or a pen's pointerup, never its pointerdown", () => {
+    for (const pointerType of ['touch', 'pen']) {
+      expect(grantsActivation({ type: 'pointerdown', pointerType })).toBe(false);
+      expect(grantsActivation({ type: 'pointerup', pointerType })).toBe(true);
+    }
   });
 });

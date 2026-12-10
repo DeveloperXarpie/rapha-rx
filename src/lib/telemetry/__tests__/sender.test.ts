@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { appDb, type OutboxEvent } from '../../db';
 import { enqueue } from '../outbox';
-import { runSenderOnce, maybeDeviceStatus } from '../sender';
+import { runSenderOnce, maybeDeviceStatus, coalesced } from '../sender';
 import type { Adapter, SendResult } from '../amplitude';
 
 const DAY = 86_400_000;
@@ -117,5 +117,72 @@ describe('maybeDeviceStatus', () => {
     await maybeDeviceStatus(10 * DAY, emit);
     await maybeDeviceStatus(10 * DAY + 1, emit, { force: true });
     expect(reports).toBe(2);
+  });
+});
+
+describe('coalesced (QC 4: a kick during a send is not lost)', () => {
+  /** A task that records each run and finishes only when told to. */
+  function gatedTask() {
+    const runs: number[] = [];
+    let release: () => void = () => {};
+    const task = () => {
+      runs.push(runs.length + 1);
+      return new Promise<void>((r) => { release = r; });
+    };
+    return { task, runs, finish: () => release() };
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  it('runs once more after the run in flight when asked during it', async () => {
+    const { task, runs, finish } = gatedTask();
+    const kick = coalesced(task);
+    const first = kick();
+    kick();
+    kick();
+    expect(runs).toEqual([1]);
+    finish();
+    await settle();
+    expect(runs).toEqual([1, 2]);
+    finish();
+    await first;
+    expect(runs).toEqual([1, 2]);
+  });
+
+  it('runs again for a kick that comes after a run has ended', async () => {
+    const { task, runs, finish } = gatedTask();
+    const kick = coalesced(task);
+    const first = kick();
+    finish();
+    await first;
+    const second = kick();
+    finish();
+    await second;
+    expect(runs).toEqual([1, 2]);
+  });
+
+  it('keeps going after a run that fails', async () => {
+    let n = 0;
+    const kick = coalesced(async () => { n += 1; if (n === 1) throw new Error('offline'); });
+    await kick();
+    await kick();
+    expect(n).toBe(2);
+  });
+
+  it('sends an event queued after a run has looked at the outbox for the last time', async () => {
+    await queue(1, 'a');
+    const { adapter, batches } = fakeAdapter(acceptAll);
+    let firstRun = true;
+    const kick: () => Promise<void> = coalesced(async () => {
+      await runSenderOnce(deps(adapter));
+      // The run has found the outbox empty but has not finished yet: a round ends now.
+      if (firstRun) {
+        firstRun = false;
+        await queue(1, 'b');
+        void kick();
+      }
+    });
+    await kick();
+    expect(batches).toEqual([['a0'], ['b0']]);
+    expect(await appDb.outbox.where('sendState').equals('sent').count()).toBe(2);
   });
 });

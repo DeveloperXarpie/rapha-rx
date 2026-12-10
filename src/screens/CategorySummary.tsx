@@ -13,7 +13,6 @@ import {
   categorySummary, historyMetrics, HISTORY_SESSIONS,
   type CategorySummary as Summary, type HistoryMetrics as History,
 } from '../lib/scoring/summary';
-import { skillColour } from '../lib/scoring/colours';
 import SkillRing from '../components/chrome/SkillRing';
 import HistoryMetrics from '../components/chrome/HistoryMetrics';
 import { Button } from '../components/ui/Button';
@@ -92,6 +91,8 @@ export default function CategorySummary() {
 
         <div
           style={{
+            // Each SkillRing spans three rows of this grid (a subgrid), so names,
+            // rings and changes share rows across a pair of cards.
             display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12,
             width: '100%', maxWidth: 380, marginTop: 20,
           }}
@@ -101,7 +102,6 @@ export default function CategorySummary() {
               key={ring.skill}
               label={t(SKILLS[ring.skill].nameKey, ring.skill)}
               score={ring.score}
-              colour={skillColour(ring.skill)}
               change={ring.change}
             />
           ))}

@@ -142,7 +142,6 @@ export function GameIntroView({ game, onContinue, onBack }: ViewProps) {
           <Button
             variant="green"
             size="lg"
-            leading={null}
             trailing={<span aria-hidden="true" style={{ fontSize: '0.9em', marginLeft: 6 }}>&#x276F;</span>}
             onClick={onContinue}
             style={{ minWidth: 260 }}

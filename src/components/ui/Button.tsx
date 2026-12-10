@@ -2,31 +2,18 @@ import React from 'react';
 import { kitButton } from '../../styles/kitButton';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'green' | 'blue' | 'kit' | 'lime';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'green' | 'blue' | 'kit';
   size?: 'md' | 'lg';
   fullWidth?: boolean;
   /**
-   * Glyph before the label. `green` defaults to a leaf; pass null to suppress.
-   * Ignored by the three legacy variants.
+   * Glyph before the label. Ignored by the three legacy variants.
+   *
+   * `green` used to default both glyphs to a pair of leaves. The owner asked for them
+   * off (QC 11), so no button draws a glyph its caller did not pass.
    */
   leading?: React.ReactNode;
-  /** Glyph after the label. `green` defaults to a mirrored leaf. */
+  /** Glyph after the label. */
   trailing?: React.ReactNode;
-}
-
-const LEAF = '/brand/leaf.png';
-
-function Leaf({ mirrored = false }: { mirrored?: boolean }) {
-  return (
-    <img
-      src={LEAF}
-      alt=""
-      aria-hidden="true"
-      width={30}
-      height={30}
-      style={{ width: 30, height: 30, flexShrink: 0, transform: mirrored ? 'scaleX(-1)' : undefined }}
-    />
-  );
 }
 
 export function Button({
@@ -40,7 +27,7 @@ export function Button({
   style,
   ...rest
 }: ButtonProps) {
-  const isBrand = variant === 'green' || variant === 'blue' || variant === 'kit' || variant === 'lime';
+  const isBrand = variant === 'green' || variant === 'blue' || variant === 'kit';
 
   /*
    * `kit` is the board's green - the one painted on `ui-ready.png` - and its class
@@ -63,9 +50,6 @@ export function Button({
      * small on a screen built for residents. 28 is a deliberate step past the
      * prototype's own 26, asked for on top of it.
      */
-    const lead = leading === undefined && variant === 'green' ? <Leaf /> : leading;
-    const trail = trailing === undefined && variant === 'green' ? <Leaf mirrored /> : trailing;
-
     return (
       <button
         className={`btn-brand ${brandClass} ${fullWidth ? 'w-full' : ''} ${className}`}
@@ -99,9 +83,9 @@ export function Button({
         }}
         {...rest}
       >
-        {lead}
+        {leading}
         <span>{children}</span>
-        {trail}
+        {trailing}
       </button>
     );
   }

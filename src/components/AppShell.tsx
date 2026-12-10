@@ -37,19 +37,26 @@ export default function AppShell() {
    *
    * No browser lets a page hold fullscreen - Escape and an Android swipe-from-top always
    * let go - so instead of trying to prevent that, we quietly take it back on the next
-   * tap. The listener is on capture so it runs before anything calls stopPropagation, and
-   * `isFullscreen` is a property read, so the ordinary case costs nothing.
+   * tap. The listeners are on capture so they run before anything calls stopPropagation,
+   * and `isFullscreen` is a property read, so the ordinary case costs nothing.
+   *
+   * Both pointerdown and pointerup are heard because a browser grants fullscreen on a
+   * mouse's pointerdown but a finger's pointerup (`grantsActivation`); a request from a
+   * finger's pointerdown is refused, so on the tablet re-entry never happened.
    *
    * Unmounting means the resident left /app entirely (sign out, back to the splash), so
    * the chrome goes back to them rather than stranding them in a fullscreen page.
    */
   useEffect(() => {
-    function reenter() {
+    function reenter(e: PointerEvent) {
+      if (!fullscreen.grantsActivation(e)) return;
       if (fullscreen.isArmed() && !fullscreen.isFullscreen()) void fullscreen.enter();
     }
     document.addEventListener('pointerdown', reenter, true);
+    document.addEventListener('pointerup', reenter, true);
     return () => {
       document.removeEventListener('pointerdown', reenter, true);
+      document.removeEventListener('pointerup', reenter, true);
       fullscreen.disarm();
       void fullscreen.exit();
     };

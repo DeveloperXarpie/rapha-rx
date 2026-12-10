@@ -12,6 +12,10 @@
  *    armed, AppShell re-requests on the resident's next tap, so falling out is
  *    silently undone rather than scolded.
  *
+ * The installed Android app does not need any of this: its manifest launches it
+ * fullscreen, which also survives sleep, app switching and reloads. This module is
+ * what a browser tab gets (a computer, or Android's "Continue in the browser").
+ *
  * Every call is safe on a browser without the API. Android Chrome and desktop -
  * the two targets - both implement the unprefixed standard, so there is no
  * webkit-prefixed branch. iOS Safari has no Fullscreen API at all; there the
@@ -47,15 +51,31 @@ export function isFullscreen(doc: FullscreenDoc = activeDoc()): boolean {
 }
 
 /**
+ * True when the app itself was launched fullscreen: the installed app on Android, whose
+ * manifest asks for `display_override: ['fullscreen']` (vite.config.ts). The system bars
+ * are already gone there, so the API has nothing to add.
+ */
+function launchedFullscreen(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(display-mode: fullscreen)').matches;
+}
+
+/**
  * Requests fullscreen for the whole page. MUST be called from within a user
  * gesture; outside one the browser refuses and the rejection is swallowed.
  *
  * A refusal is never an error worth surfacing - the session has to start either
  * way, and a resident who cannot see why a tap failed is worse off than one who
  * simply keeps their URL bar.
+ *
+ * Skipped when the app was launched fullscreen: a second, page-level fullscreen on top
+ * would only show Android's "swipe to exit" hint on every tile tap and spend the
+ * resident's next back gesture on leaving it, with nothing changing on screen.
  */
-export async function enter(doc: FullscreenDoc = activeDoc()): Promise<void> {
-  if (!isSupported(doc) || isFullscreen(doc)) return;
+export async function enter(
+  doc: FullscreenDoc = activeDoc(),
+  appIsFullscreen: () => boolean = launchedFullscreen,
+): Promise<void> {
+  if (!isSupported(doc) || isFullscreen(doc) || appIsFullscreen()) return;
   try {
     await doc.documentElement.requestFullscreen!();
   } catch {
@@ -88,6 +108,17 @@ export function arm(): void {
 /** Stops re-entry. Called when the resident leaves the app routes. */
 export function disarm(): void {
   armed = false;
+}
+
+/**
+ * Whether this pointer event lets the page request fullscreen. A browser grants it only
+ * inside an "activation-triggering" event (HTML, user activation): `pointerdown` from a
+ * mouse, but `pointerup` from a finger or pen. A touch's `pointerdown` carries no
+ * activation, so a request made there is refused - which is why re-entry once worked on
+ * a desktop and never on the tablet.
+ */
+export function grantsActivation(e: { type: string; pointerType: string }): boolean {
+  return e.pointerType === 'mouse' ? e.type === 'pointerdown' : e.type === 'pointerup';
 }
 
 /** Whether re-entry on the next tap is active. */

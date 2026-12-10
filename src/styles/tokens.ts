@@ -103,13 +103,24 @@ export const SCORE_UI = {
   historyInk:  '#23397E',
 } as const;
 
-/* The popup and its button, sampled off page 6 of the same amends. */
+/*
+ * The popup and its buttons, in Station Master's round-end card (QC 8). The values are
+ * copied from src/games/memory/TrainYard/cardStyle.ts and RoundEndCard.tsx, not
+ * imported: a game follows its own art (that game's spec 5.1), and the app's chrome must
+ * not reach into a game's folder. If that card changes, change these with it.
+ */
 export const POPUP_UI = {
-  rim:    '#D0D8F8',
-  border: '#05218A',
-  faceTop:    '#D5DEFB',
-  faceBottom: '#B4BDFF',
-  text:   '#032C90',
+  /** The dim over the screen behind the card. */
+  scrim:  'rgba(30, 40, 20, .32)',
+  face:   '#FFF5E1',
+  border: '#C99A62',
+  /** The card's solid lower lip. */
+  lip:    '#B58650',
+  text:   '#4A2C12',
+  buttonTop:    '#6CCB2E',
+  buttonBottom: '#4DB51C',
+  buttonDark:   '#2F8A0E',
+  buttonRim:    '#E9F7C9',
 } as const;
 
 export interface CategoryBrand {

@@ -1,7 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { enqueue, stats } from './telemetry/outbox';
 import { getInstallId } from './telemetry/env';
-import { requestSend } from './telemetry/sender';
 import {
   EVENT_CATALOG, buildCommonProps, type EventName, type EventProps, type Scope, type TelemetryContext,
 } from './telemetry/events';
@@ -42,7 +41,6 @@ export async function track<N extends EventName>(name: N, props: EventProps[N]):
       env: ctx.env,
       props: { ...buildCommonProps(ctx, resident ? 'resident' : 'device'), ...props },
     }, { hold: !entry.send });
-    requestSend();
   } catch {
     // Recording an event must never break play.
   }

@@ -18,6 +18,29 @@ export function backoffMs(attempts: number): number {
   return Math.min(BACKOFF_BASE_MS * 2 ** attempts, BACKOFF_CAP_MS);
 }
 
+let onQueued: () => void = () => {};
+
+/**
+ * Set by the sender (sender.ts): called once for each event queued to be sent, after it is
+ * committed. Every event asks for a send here, in the one place they all pass through, so
+ * no producer can forget to: `round_ended` and `help_started`, queued inside a round's own
+ * transaction, used to wait up to a minute for the sender's poll (QC 4).
+ */
+export function setOnQueued(fn: () => void): void {
+  onQueued = fn;
+}
+
+/**
+ * Calls `onQueued` once the event is committed: at once on its own, or when the enclosing
+ * transaction completes (closeRound, markRoundHelped). Never inside the transaction, where
+ * the sender's reads would join it or find the event not yet there.
+ */
+function notifyQueued(): void {
+  const tx = Dexie.currentTransaction;
+  if (tx) tx.on('complete', () => onQueued());
+  else onQueued();
+}
+
 /** Queues an event. A second event with the same id leaves the first untouched. */
 export async function enqueue(e: NewEvent, opts: { hold?: boolean } = {}): Promise<void> {
   const row: OutboxEvent = {
@@ -32,7 +55,9 @@ export async function enqueue(e: NewEvent, opts: { hold?: boolean } = {}): Promi
     await appDb.outbox.add(row);
   } catch (err) {
     if (!(err instanceof Dexie.ConstraintError)) throw err;
+    return;
   }
+  if (!opts.hold) notifyQueued();
 }
 
 /** The oldest events of this build that are due to be sent. */

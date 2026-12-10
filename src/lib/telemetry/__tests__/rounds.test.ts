@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { appDb } from '../../db';
+import { setOnQueued } from '../outbox';
 import { isScoredRound } from '../../scoring/scored';
 import {
   roundBucket, flattenMetrics, openRound, heartbeat, closeRound, recoverOpenRounds, markRoundHelped,
@@ -183,5 +184,35 @@ describe('helped rounds', () => {
     await openRound(start({ bucket: 'test' }), ctx);
     await markRoundHelped('r1', 7, ctx);
     expect((await helpEvents()).map((e) => e.sendState)).toEqual(['held']);
+  });
+});
+
+describe('a round end asks for a send (QC 4)', () => {
+  it('asks once round_ended is committed, so it does not wait for the poll', async () => {
+    await openRound(start(), ctx);
+    const unsentAtAsk: string[][] = [];
+    setOnQueued(() => {
+      void appDb.outbox.where('sendState').equals('unsent').toArray()
+        .then((rows) => unsentAtAsk.push(rows.map((r) => r.name).sort()));
+    });
+    try {
+      await closeRound('r1', end(), ctx);
+      await new Promise((r) => setTimeout(r, 10));
+    } finally {
+      setOnQueued(() => {});
+    }
+    expect(unsentAtAsk).toEqual([['round_ended', 'round_started']]);
+  });
+
+  it('does not ask for a level-jumper round, whose events stay on the device', async () => {
+    await openRound(start({ bucket: 'test' }), ctx);
+    let asks = 0;
+    setOnQueued(() => { asks += 1; });
+    try {
+      await closeRound('r1', end(), ctx);
+    } finally {
+      setOnQueued(() => {});
+    }
+    expect(asks).toBe(0);
   });
 });

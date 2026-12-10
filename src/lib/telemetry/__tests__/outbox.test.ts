@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { appDb } from '../../db';
 import {
-  enqueue, dueBatch, markSent, markRejected, markRetry, backoffMs, prune, stats, type NewEvent,
+  enqueue, dueBatch, markSent, markRejected, markRetry, backoffMs, prune, stats, setOnQueued, type NewEvent,
 } from '../outbox';
 
 const DAY = 86_400_000;
@@ -97,5 +97,42 @@ describe('stats', () => {
 
   it('reports no age when nothing is waiting', async () => {
     expect((await stats(0)).oldestUnsentAgeS).toBeNull();
+  });
+});
+
+describe('asking for a send as events are queued (QC 4)', () => {
+  let calls: string[];
+  beforeEach(() => {
+    calls = [];
+    setOnQueued(() => { calls.push('queued'); });
+  });
+  afterEach(() => setOnQueued(() => {}));
+
+  it('asks once for each event to be sent', async () => {
+    await enqueue(ev('a'));
+    await enqueue(ev('b'));
+    expect(calls).toEqual(['queued', 'queued']);
+  });
+
+  it('does not ask for a held event or a repeated id', async () => {
+    await enqueue(ev('a'), { hold: true });
+    await enqueue(ev('b'));
+    await enqueue(ev('b'));
+    expect(calls).toEqual(['queued']);
+  });
+
+  it('asks only once the enclosing transaction has committed, when the event can be read', async () => {
+    const seen: (string | undefined)[] = [];
+    setOnQueued(() => {
+      calls.push('queued');
+      void appDb.outbox.get('a').then((row) => seen.push(row?.eventId));
+    });
+    await appDb.transaction('rw', appDb.outbox, async () => {
+      await enqueue(ev('a'));
+      calls.push('still in the transaction');
+    });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(calls).toEqual(['still in the transaction', 'queued']);
+    expect(seen).toEqual(['a']);
   });
 });

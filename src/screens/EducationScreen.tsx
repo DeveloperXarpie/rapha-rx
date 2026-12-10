@@ -117,8 +117,6 @@ export default function EducationScreen() {
         <Button
           variant="green"
           size="lg"
-          leading={null}
-          trailing={null}
           onClick={() => {
             // Once a day (v2): Home skips this screen after the first game.
             markEducationSeen();

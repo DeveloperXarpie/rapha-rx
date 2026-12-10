@@ -19,6 +19,13 @@ export default defineConfig({
         id: '/',
         theme_color: '#2A66B8',
         background_color: '#F4F5F7',
+        // QC 10: the installed Android app opens fullscreen, status and navigation bars
+        // hidden (a swipe from an edge shows them for a moment). The OS keeps it so
+        // through sleep, app switching and reloads, which a page's Fullscreen API cannot:
+        // that is lost on each and needs a fresh tap to get back. Browsers without
+        // `display_override` (iOS among them) read `display` and stay standalone, so the
+        // iPhone path is unchanged. launchContext.ts already counts fullscreen as the app.
+        display_override: ['fullscreen', 'standalone'],
         display: 'standalone',
         // Authoritative on Android once installed to the home screen, which is the
         // intended care-home deployment. iPadOS ignores it, so RotateDevice is the

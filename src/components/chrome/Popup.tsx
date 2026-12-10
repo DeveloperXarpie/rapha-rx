@@ -1,18 +1,45 @@
+import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Button } from '../ui/Button';
 import { POPUP_UI } from '../../styles/tokens';
 
 export interface PopupAction {
   label: string;
   onClick: () => void;
-  /** `primary` is the lime button; `secondary` an outlined one for Back or No. */
+  /** `primary` is the green pill; `secondary` a cream one for Back or No. */
   variant?: 'primary' | 'secondary';
 }
 
+/*
+ * Both buttons are Station Master's round-end pill, at the app's own button size (64px
+ * tall, the brand `md`). The secondary keeps the shape and drops the green, so it reads
+ * as the quieter choice.
+ */
+const PILL: CSSProperties = {
+  width: '100%', maxWidth: 240, minHeight: 64, borderRadius: 32, padding: '0 22px',
+  fontSize: 23, fontWeight: 800, cursor: 'pointer',
+};
+
+const PRIMARY: CSSProperties = {
+  ...PILL,
+  background: `linear-gradient(180deg, ${POPUP_UI.buttonTop} 0%, ${POPUP_UI.buttonBottom} 100%)`,
+  border: `3px solid ${POPUP_UI.buttonRim}`,
+  boxShadow: `0 3px 0 ${POPUP_UI.buttonDark}, 0 5px 8px rgba(0, 0, 0, .25)`,
+  color: '#FFFFFF',
+  textShadow: `0 2px 0 ${POPUP_UI.buttonDark}`,
+};
+
+const SECONDARY: CSSProperties = {
+  ...PILL,
+  background: POPUP_UI.face,
+  border: `3px solid ${POPUP_UI.border}`,
+  boxShadow: `0 3px 0 ${POPUP_UI.lip}`,
+  color: POPUP_UI.text,
+};
+
 /**
- * The app's one dialog (amends 2026-11-23, page 6): a lavender panel held by a navy
- * line and a pale outer rim, the message in navy, and the lime button. Home's locked
- * and completed-category messages (FINAL_SPEC 6.2, 6.4) and the in-game exit
+ * The app's one dialog, in Station Master's round-end card (QC 8): a cream panel with a
+ * tan border and a darker lip under it, the message in brown, and a green pill. Home's
+ * locked and completed-category messages (FINAL_SPEC 6.2, 6.4) and the in-game exit
  * confirmation both use it.
  *
  * Rendered into document.body: a screen's own layout rules must not reach the overlay.
@@ -26,14 +53,19 @@ export default function Popup({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-6"
+      className="fixed inset-0 flex items-center justify-center z-50 p-6"
+      style={{ background: POPUP_UI.scrim }}
     >
       <div
         style={{
-          width: '100%', maxWidth: 360, borderRadius: 30,
-          border: `4px solid ${POPUP_UI.border}`,
-          boxShadow: `0 0 0 6px ${POPUP_UI.rim}, 0 14px 30px rgba(4, 14, 80, 0.45)`,
-          background: `linear-gradient(180deg, ${POPUP_UI.faceTop} 0%, ${POPUP_UI.faceBottom} 100%)`,
+          /*
+           * The card's border, corner and lip are its own, scaled from its 800-wide
+           * design to this 360: 6 to 3px, 48 to 22px, 8 to 4px.
+           */
+          width: '100%', maxWidth: 360, borderRadius: 22,
+          border: `3px solid ${POPUP_UI.border}`,
+          boxShadow: `0 4px 0 ${POPUP_UI.lip}, 0 10px 20px rgba(0, 0, 0, .3)`,
+          background: POPUP_UI.face,
           padding: '36px 24px 28px', textAlign: 'center', color: POPUP_UI.text,
         }}
       >
@@ -42,26 +74,17 @@ export default function Popup({
           {message}
         </p>
         <div className="flex flex-col items-center" style={{ gap: 14 }}>
-          {actions.map((a) =>
-            a.variant === 'secondary' ? (
-              <button
-                key={a.label}
-                onClick={a.onClick}
-                className="font-baloo"
-                style={{
-                  width: '100%', maxWidth: 240, minHeight: 64, borderRadius: 32,
-                  border: `3px solid ${POPUP_UI.border}`, background: 'rgba(255,255,255,0.35)',
-                  color: POPUP_UI.text, fontSize: 23, fontWeight: 800,
-                }}
-              >
-                {a.label}
-              </button>
-            ) : (
-              <Button key={a.label} variant="lime" size="md" onClick={a.onClick} style={{ width: '100%', maxWidth: 240 }}>
-                {a.label}
-              </Button>
-            ),
-          )}
+          {actions.map((a) => (
+            <button
+              key={a.label}
+              type="button"
+              onClick={a.onClick}
+              className="font-baloo"
+              style={a.variant === 'secondary' ? SECONDARY : PRIMARY}
+            >
+              {a.label}
+            </button>
+          ))}
         </div>
       </div>
     </div>,
