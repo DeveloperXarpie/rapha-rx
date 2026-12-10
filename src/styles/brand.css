@@ -34,6 +34,21 @@
 }
 
 /* The splash screen alone uses a taller, differently-stopped wash. */
+/*
+ * The scorecard and the 10-minute summary (owner mockups 2026-12-10): a brighter
+ * cyan-to-blue wash than .screen-blue, from the top centre, with no bottom wave.
+ */
+.screen-score {
+  position: relative;
+  overflow-x: hidden;
+  padding-top: var(--safe-top, env(safe-area-inset-top));
+  background: radial-gradient(
+    130% 75% at 50% -4%,
+    #22C6FF 0%, #089CFD 26%, #0874F6 52%, #0650E2 78%, #053AC8 100%
+  );
+  color: #FFFFFF;
+}
+
 .screen-blue--splash {
   background: radial-gradient(
     120% 68% at 50% -8%,
@@ -250,13 +265,21 @@
   100% { transform: scale(1); }
 }
 
-/* The amends' scorecard accolade: confetti falls in, then the badge pops. */
-@keyframes confetti-in {
-  from { opacity: 0; transform: translateY(-36px) rotate(var(--confetti-turn, 0deg)); }
-  to   { opacity: 1; transform: translateY(0) rotate(var(--confetti-turn, 0deg)); }
+/* The category scorecard's trophy (owner 2026-12-10): confetti bursts out from behind
+   it and falls away while the trophy pops up, holds for about a second and goes. */
+@keyframes trophy-confetti {
+  0%   { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.6); }
+  35%  { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--turn)) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 1.25), calc(var(--dy) + 280px)) rotate(calc(var(--turn) * 2.5)) scale(1); }
 }
-@keyframes accolade-pop {
-  0%   { opacity: 0; transform: skewX(-8deg) scale(0.6); }
-  60%  { opacity: 1; transform: skewX(-8deg) scale(1.1); }
-  100% { opacity: 1; transform: skewX(-8deg) scale(1); }
+@keyframes trophy-pop {
+  0%   { opacity: 0; transform: scale(0.3); }
+  16%  { opacity: 1; transform: scale(1.08); }
+  26%  { opacity: 1; transform: scale(1); }
+  82%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.92); }
+}
+@keyframes trophy-dim {
+  0%, 100% { opacity: 0; }
+  14%, 82% { opacity: 1; }
 }

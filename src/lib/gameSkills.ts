@@ -71,9 +71,9 @@ export const DOMAIN_KEY: Record<GameCategory, string> = {
 
 /** "YOUR MEMORY": the heading of the scorecard and the 10-minute summary. */
 export const YOUR_DOMAIN: Record<GameCategory, { key: string; fallback: string }> = {
-  memory:    { key: 'summary.your.memory',    fallback: 'YOUR MEMORY' },
-  attention: { key: 'summary.your.attention', fallback: 'YOUR FOCUS' },
-  executive: { key: 'summary.your.executive', fallback: 'YOUR PLANNING' },
+  memory:    { key: 'summary.your.memory',    fallback: 'Your Memory' },
+  attention: { key: 'summary.your.attention', fallback: 'Your Focus' },
+  executive: { key: 'summary.your.executive', fallback: 'Your Planning' },
 };
 
 export interface GameSkills {

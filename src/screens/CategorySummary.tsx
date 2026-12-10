@@ -15,7 +15,8 @@ import {
 } from '../lib/scoring/summary';
 import SkillRing from '../components/chrome/SkillRing';
 import HistoryMetrics from '../components/chrome/HistoryMetrics';
-import { Button } from '../components/ui/Button';
+import ScoreScreen, { ScoreTitle } from '../components/chrome/ScoreScreen';
+import { BANNER } from '../components/chrome/scoreStyles';
 import { SCORE_UI, type GameCategory } from '../styles/tokens';
 import { textPx } from '../styles/textSize';
 
@@ -23,11 +24,12 @@ const EMPTY: Summary = { rings: [], average: null, headlineKey: null };
 const NO_HISTORY: History = { dates: [], rows: [] };
 
 /**
- * The 10-minute summary (FINAL_SPEC 7.5, Mock 3), after the scorecard of a completed
- * category and before Home (C4). One ring per skill of the games played in this
- * category session (D14), with numbers and the change since the last session (D12,
- * D13), the History Metrics expander (the last 7 sessions of each skill) and the
- * headline word for the average (7.2's ten bands). Weekly stars wait on the spec (C14).
+ * The 10-minute summary (FINAL_SPEC 7.5; owner mockup 2026-12-10, "Vibrant Blue Memory
+ * Performance Dashboard"), after the scorecard of a completed category and before Home
+ * (C4). One ring per skill of the games played in this category session (D14), with its
+ * number; the change since the last session (D12, D13) is no longer shown (owner,
+ * 2026-12-10). Then the History Metrics expander (the last 7 sessions of each skill) and
+ * the headline for the average (7.2's ten bands). Weekly stars wait on the spec (C14).
  */
 export default function CategorySummary() {
   const { t } = useTranslation();
@@ -70,60 +72,49 @@ export default function CategorySummary() {
 
   if (!valid) return <Navigate to="/app/home" replace />;
 
+  const home = () => navigate('/app/home');
   return (
-    // A flat navy screen, as in the amends mock (p4), rather than the blue wash.
-    <div
-      className="flex-1 min-h-0 flex flex-col"
-      style={{ background: SCORE_UI.summaryBg, color: '#FFFFFF' }}
-    >
-      <div
+    <ScoreScreen onBack={home} onContinue={home}>
+      {/* Level with the back button, as the mockup sets it, and clear of it on both sides
+          so a long title (Hindi) wraps rather than running under it. */}
+      <ScoreTitle style={{ marginTop: 12, padding: '0 64px' }}>{t(YOUR_DOMAIN[cat].key, YOUR_DOMAIN[cat].fallback)}</ScoreTitle>
+      <p
+        className="font-baloo"
         style={{
-          position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column',
-          alignItems: 'center', padding: '24px 20px 0', textAlign: 'center', overflowY: 'auto',
+          marginTop: 8, padding: '4px 28px', borderRadius: 999,
+          background: SCORE_UI.subtitle, border: '2px solid rgba(255, 255, 255, 0.6)',
+          color: SCORE_UI.subtitleInk, fontSize: textPx(21), fontWeight: 800,
         }}
       >
-        <h1 style={{ fontSize: textPx(32), fontWeight: 800, lineHeight: 1.15, color: '#FFFFFF' }}>
-          {t(YOUR_DOMAIN[cat].key, YOUR_DOMAIN[cat].fallback)}
-        </h1>
-        <p style={{ fontSize: textPx(24), fontWeight: 700, color: SCORE_UI.label }}>
-          {t('summary.performanceToday', 'Performance today')}
-        </p>
+        {t('summary.performanceToday', 'Performance Today')}
+      </p>
 
-        <div
+      <div
+        style={{
+          // Each SkillRing spans two rows of this grid (a subgrid), so the names and the
+          // rings share rows across a pair of cards.
+          display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12,
+          width: '100%', maxWidth: 400, marginTop: 18,
+        }}
+      >
+        {summary.rings.map((ring) => (
+          <SkillRing key={ring.skill} label={t(SKILLS[ring.skill].nameKey, ring.skill)} score={ring.score} />
+        ))}
+      </div>
+
+      <HistoryMetrics history={history} today={session.date} />
+
+      {summary.headlineKey && (
+        <p
+          className="font-baloo"
           style={{
-            // Each SkillRing spans three rows of this grid (a subgrid), so names,
-            // rings and changes share rows across a pair of cards.
-            display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12,
-            width: '100%', maxWidth: 380, marginTop: 20,
+            ...BANNER, width: '100%', maxWidth: 380, marginTop: 18, marginBottom: 4, padding: '10px 18px',
+            fontSize: textPx(26), fontWeight: 800, lineHeight: 1.2, color: SCORE_UI.yellow,
           }}
         >
-          {summary.rings.map((ring) => (
-            <SkillRing
-              key={ring.skill}
-              label={t(SKILLS[ring.skill].nameKey, ring.skill)}
-              score={ring.score}
-              change={ring.change}
-            />
-          ))}
-        </div>
-
-        <HistoryMetrics history={history} today={session.date} />
-
-        {summary.headlineKey && (
-          <p
-            className="font-baloo"
-            style={{ marginTop: 22, fontSize: textPx(24), fontWeight: 800, color: SCORE_UI.headline }}
-          >
-            {t(summary.headlineKey, '')}
-          </p>
-        )}
-      </div>
-
-      <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', margin: 'auto 0 32px', paddingTop: 16 }}>
-        <Button variant="green" onClick={() => navigate('/app/home')} style={{ minWidth: 262 }}>
-          {t('btn.continue', 'Continue')}
-        </Button>
-      </div>
-    </div>
+          {t(summary.headlineKey, '')}
+        </p>
+      )}
+    </ScoreScreen>
   );
 }

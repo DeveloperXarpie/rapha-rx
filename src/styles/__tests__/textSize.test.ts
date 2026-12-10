@@ -55,9 +55,8 @@ describe('the text-size rules', () => {
  *
  * Still to come, once the session that owns them has committed: HomeScreen,
  * EducationScreen, GameIntro, GameTitleScreen, chrome/Popup, chrome/CategoryPanel
- * and ui/Button. Game boards stay in px by design (see textSize.ts). So does
- * chrome/Accolade: its badge word is already 26-34px, and grown it wraps and pushes
- * the scorecard's Continue off a phone screen.
+ * and ui/Button. Game boards stay in px by design (see textSize.ts). So does the
+ * word on chrome/TrophyBurst's ribbon: it is part of the picture, sized in the art's units.
  */
 const SCREENS = [
   'screens/SettingsScreen.tsx',
@@ -71,7 +70,7 @@ const SCREENS = [
   'components/chrome/HistoryMetrics.tsx',
   'components/chrome/GameTile.tsx',
   'components/chrome/GameRow.tsx',
-  'components/chrome/GameCardFrame.tsx',
+  'components/chrome/ScoreScreen.tsx',
   'components/chrome/PrescriberPicker.tsx',
   'components/ui/Toggle.tsx',
 ];

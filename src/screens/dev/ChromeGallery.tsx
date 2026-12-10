@@ -21,7 +21,7 @@ import { GameIntroView } from '../GameIntro';
 import { GAME_SKILLS } from '../../lib/gameSkills';
 import { ScoreCardView } from '../ScoreCard';
 import HistoryMetrics from '../../components/chrome/HistoryMetrics';
-import { BRAND, CATEGORY_BRAND, SCORE_UI } from '../../styles/tokens';
+import { BRAND, CATEGORY_BRAND } from '../../styles/tokens';
 import type { GameCategory } from '../../styles/tokens';
 
 const CATEGORIES: GameCategory[] = ['memory', 'attention', 'executive'];
@@ -230,27 +230,27 @@ export default function ChromeGallery() {
       <Section title="Score cards">
         <div style={{ display: 'flex', gap: 16, overflowX: 'auto' }}>
           <Phone>
-            <ScoreCardView game={GAME_CATALOG['market-memory']} data={{ cards: [], accoladeKey: null }} onContinue={noop} onClose={noop} />
+            <ScoreCardView game={GAME_CATALOG['market-memory']} data={{ cards: [], accoladeKey: null }} onContinue={noop} onBack={noop} onSettings={noop} />
           </Phone>
           <Phone>
             <ScoreCardView
               game={GAME_CATALOG['market-memory']}
               data={{ cards: [{ skill: 'recall', score: 80, band: 4 }, { skill: 'retention', score: 50, band: 2 }], accoladeKey: 'scoreCard.accolade.3' }}
-              unlocked="attention" onContinue={noop} onClose={noop}
+              unlocked="attention" onContinue={noop} onBack={noop} onSettings={noop}
             />
           </Phone>
           <Phone>
             <ScoreCardView
               game={GAME_CATALOG['market-memory']}
               data={{ cards: [{ skill: 'recall', score: 100, band: 5 }, { skill: 'retention', score: 100, band: 5 }], accoladeKey: 'scoreCard.accolade.6' }}
-              onContinue={noop} onClose={noop}
+              onContinue={noop} onBack={noop} onSettings={noop}
             />
           </Phone>
           <Phone>
             <ScoreCardView
               game={GAME_CATALOG['serve-guests']}
               data={{ cards: [{ skill: 'sequencing', score: 35, band: 1 }, { skill: 'decisionMaking', score: 92, band: 5 }], accoladeKey: 'scoreCard.accolade.3' }}
-              onContinue={noop} onClose={noop}
+              onContinue={noop} onBack={noop} onSettings={noop}
             />
           </Phone>
         </div>
@@ -270,7 +270,7 @@ export default function ChromeGallery() {
             },
             { dates: ['2026-11-23'], rows: [{ skill: 'recall' as const, scores: [72] }] },
           ].map((history, i) => (
-            <div key={i} style={{ width: 360, padding: 16, borderRadius: 16, background: SCORE_UI.summaryBg, color: '#FFFFFF', display: 'flex', justifyContent: 'center' }}>
+            <div key={i} className="screen-score" style={{ width: 360, padding: 16, borderRadius: 16, display: 'flex', justifyContent: 'center' }}>
               <HistoryMetrics history={history} today="2026-11-23" />
             </div>
           ))}

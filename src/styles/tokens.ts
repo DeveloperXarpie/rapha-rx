@@ -72,35 +72,42 @@ export const BRAND = {
 } as const;
 
 /*
- * The scorecard and 10-minute summary, sampled off the amends mocks
- * (docs/ Rapha_amends - nov23-2026.pdf, pages 3-5).
+ * The scorecard and 10-minute summary, sampled off the owner's mockups of 2026-12-10
+ * (assets-src/Station Master Memory Screen.png and Vibrant Blue Memory Performance
+ * Dashboard.png). The wash behind them is .screen-score in brand.css.
  */
 export const SCORE_UI = {
-  /** The scorecard's panel over the game art. */
-  panel:      '#233C7E',
-  /** A skill card on the scorecard. */
-  card:       '#2C498F',
-  /** The "3/5" disc at the start of a skill bar. */
-  disc:       '#1E3577',
-  pillOff:    '#4E66A2',
-  /** "MEMORY" under the tile, and the summary's subtitle. */
-  label:      '#A9B9E6',
-  /** The accolade badge: yellow word, dark ink, yellow then rust rims. */
-  accolade:     '#FFE14A',
-  accoladeInk:  '#2B1239',
-  accoladeRim:  '#FAD241',
-  accoladeEdge: '#A45228',
-  /** The 10-minute summary's screen, ring cards and ring track. */
-  summaryBg:   '#1A3373',
-  ringCard:    '#223F83',
-  ringTrack:   '#445D9B',
-  headline:    '#F0FDA5',
-  up:          '#77C368',
-  down:        '#EB615A',
-  /** The summary's "HISTORY METRICS" expander (amends p4): lavender face, darker lip. */
-  historyFace: '#93AEF0',
-  historyEdge: '#546FB4',
-  historyInk:  '#23397E',
+  /** Glass panels: the scorecard's skill panel, the summary's ring cards and history panel. */
+  panel:     'rgba(2, 38, 150, 0.72)',
+  panelRim:  '#3FB8FF',
+  panelGlow: '0 0 16px rgba(70, 190, 255, 0.55), inset 0 0 20px rgba(70, 170, 255, 0.22)',
+  divider:   'rgba(110, 185, 255, 0.55)',
+  /** A skill's icon tile on the scorecard. */
+  tile:      'linear-gradient(160deg, #2A6EF2 0%, #0B3FB6 100%)',
+  tileRim:   'rgba(120, 195, 255, 0.75)',
+  /** The "1/5" pill and an unfilled bar segment. */
+  fraction:    '#022587',
+  fractionRim: '#2F7FF0',
+  pillOff:     'rgba(120, 160, 230, 0.62)',
+  /** Pill banners: the unlock line and the summary's headline. */
+  banner:    'rgba(20, 108, 246, 0.6)',
+  bannerRim: '#3FB8FF',
+  /** The unlock banner's category and the summary's headline. */
+  yellow:    '#F9F500',
+  /** "Performance Today". */
+  subtitle:    '#A7DCFD',
+  subtitleInk: '#0329B3',
+  ringTrack: '#FFFFFF',
+  /** The History Metrics bar: pale face, blue rim, dark ink; the axis under each row. */
+  historyFace: '#B3E3FE',
+  historyRim:  '#1F6BFF',
+  historyInk:  '#0B2A9E',
+  axis:        'rgba(80, 170, 240, 0.85)',
+  /** The round back button: blue face, glowing cyan rim. */
+  backFace: '#0677F8',
+  backRim:  '#9FFDFD',
+  /** The word on the trophy's ribbon, the navy of the artist's own lettering. */
+  trophyInk: '#031285',
 } as const;
 
 /*

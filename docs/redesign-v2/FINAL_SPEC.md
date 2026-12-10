@@ -284,8 +284,8 @@ Shown at the end of each 10-minute category session. **[Draft]**
 - One ring per skill of each game played in this category session (D14): 2 rings for one game, 4 for both.
   Mock 3 shows the 4-ring case for Memory (Recall, Retention, Sequence, Association).
   Each ring shows:
-  - the score "of 100" (D12)
-  - the change since last session, with a green up arrow or a red down arrow (D13)
+  - the score (D12); since 2026-12-10 the number alone, without "of 100" [Owner, mockup]
+  - ~~the change since last session, with a green up arrow or a red down arrow (D13)~~ dropped 2026-12-10: the owner's mockup shows neither [Owner]
 - Ring colours (Mock 3): Recall green, Retention yellow, Sequence cyan, Association pink.
 - A "HISTORY METRICS" expander, closed by default (amends p4 for its look). Open, it shows each of today's skills as a row of bars, one per session, over the last 7 sessions of this category, with the score over each bar and the dates along the bottom; a skill not played that session shows "-". A session here is a day with rounds in the category. On a first session it says the history starts today. **[User, 2026-11-23]** (the owner had left the contents TBD)
 - The overall-average word from 7.2 ("Great Progress!").

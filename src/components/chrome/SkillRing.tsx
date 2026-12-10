@@ -1,45 +1,45 @@
-import { useTranslation } from 'react-i18next';
-import type { RingChange } from '../../lib/scoring/summary';
 import { useReducedMotion } from '../../lib/useReducedMotion';
 import { SUMMARY_RING } from '../../lib/scoring/colours';
 import { SCORE_UI } from '../../styles/tokens';
 import { textPx } from '../../styles/textSize';
+import { GLASS } from './scoreStyles';
 
-const SIZE = 132;
-const STROKE = 14;
+const SIZE = 140;
+const STROKE = 18;
 const R = (SIZE - STROKE) / 2;
 const C = 2 * Math.PI * R;
 
-/**
- * One skill on the 10-minute summary (Mock 3): its name, a ring filled to the score,
- * "72 of 100" in the middle, and the change since the last session below - a green
- * up arrow or a red down arrow (D12, D13). The only screen that shows numbers. Every
- * ring is the same colour (QC 17).
- *
- * The card's three parts are rows of the summary's own grid (a subgrid, three rows per
- * card), so the rings of a row line up however many lines each name wraps to: a
- * two-line name used to push its ring below its neighbour's.
- */
-const RING_CARD_ROWS = 3;
+/** How many of the summary grid's rows a card spans: its name, then its ring. */
+const RING_CARD_ROWS = 2;
 
-export default function SkillRing({ label, score, change }: {
-  label: string; score: number; change: RingChange | null;
-}) {
-  const { t } = useTranslation();
+/**
+ * One skill on the 10-minute summary (owner mockup 2026-12-10, "Vibrant Blue Memory
+ * Performance Dashboard"): its name over a white ring filled in green to the score, the
+ * score in the middle. The only screen that shows numbers. Every ring is the same colour
+ * (QC 17). The mockup has neither "of 100" nor the change since the last session (owner,
+ * 2026-12-10), so neither is shown.
+ *
+ * The card's parts are rows of the summary's own grid (a subgrid), so the rings of a row
+ * line up however many lines each name wraps to.
+ */
+export default function SkillRing({ label, score }: { label: string; score: number }) {
   const reduced = useReducedMotion();
   const filled = Math.max(0, Math.min(100, score)) / 100;
 
   return (
     <div
       style={{
-        background: SCORE_UI.ringCard, borderRadius: 20, padding: '12px 8px 14px',
+        ...GLASS, borderRadius: 22, padding: '14px 8px 18px',
         display: 'grid', gridRow: `span ${RING_CARD_ROWS}`, gridTemplateRows: 'subgrid',
-        justifyItems: 'center', alignItems: 'start', rowGap: 6,
+        justifyItems: 'center', alignItems: 'start', rowGap: 10,
       }}
     >
       <p
         className="font-baloo"
-        style={{ fontSize: textPx(16), fontWeight: 800, letterSpacing: '0.06em', textAlign: 'center', alignSelf: 'center' }}
+        style={{
+          fontSize: textPx(18), fontWeight: 800, letterSpacing: '0.04em', lineHeight: 1.2,
+          textAlign: 'center', alignSelf: 'center',
+        }}
       >
         {label.toUpperCase()}
       </p>
@@ -50,37 +50,21 @@ export default function SkillRing({ label, score, change }: {
             cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" stroke={SUMMARY_RING} strokeWidth={STROKE}
             strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - filled)}
             transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
+            // A score of 0 draws nothing, not a round dot at the top.
+            opacity={filled > 0 ? 1 : 0}
             style={{ transition: reduced ? undefined : 'stroke-dashoffset 700ms ease' }}
           />
         </svg>
-        <div
+        <span
+          className="font-baloo"
           style={{
-            position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
-            alignItems: 'center', justifyContent: 'center', lineHeight: 1,
+            position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: textPx(46), fontWeight: 800, lineHeight: 1,
           }}
         >
-          <span style={{ fontSize: textPx(36), fontWeight: 800 }}>{score}</span>
-          <span style={{ fontSize: textPx(13), marginTop: 4, color: '#FFFFFF' }}>
-            {t('summary.ofHundred', 'of 100')}
-          </span>
-        </div>
+          {score}
+        </span>
       </div>
-      {change && (
-        <p
-          style={{ fontSize: textPx(14), fontWeight: 700, color: SUMMARY_RING, textAlign: 'center' }}
-          aria-label={t('summary.sinceLast', '{{delta}} since last session', {
-            delta: change.delta > 0 ? `+${change.delta}` : String(change.delta),
-          })}
-        >
-          {change.dir === 'up' && <span style={{ color: SCORE_UI.up }} aria-hidden="true">▲ </span>}
-          {change.dir === 'down' && <span style={{ color: SCORE_UI.down }} aria-hidden="true">▼ </span>}
-          {t('summary.sinceLast', '{{delta}} since last session', {
-            // The arrow carries the direction, as in the mock; the aria-label
-            // above gives a screen reader the sign instead.
-            delta: Math.abs(change.delta),
-          })}
-        </p>
-      )}
     </div>
   );
 }
