@@ -8,7 +8,8 @@ import HomeScreenWelcome from '../screens/HomeScreenWelcome';
 /**
  * T2 (docs/superpowers/specs/2026-12-08-home-screen-gate-design.md): on a phone or
  * tablet, Rapha Rx runs only from its home-screen icon. A browser tab gets the welcome
- * page on every path, so no profile can be made outside the icon app.
+ * page on every path, so no profile can be made outside the icon app. iOS is the
+ * exception: it is not gated (gateOn, owner 2026-12-10).
  *
  * Decided once, synchronously, on the first render: the app never flashes first.
  */

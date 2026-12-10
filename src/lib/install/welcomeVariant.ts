@@ -36,11 +36,15 @@ export function welcomeVariant(launch: Launch, prompt: PromptState, alreadyAdded
  *
  * `continued`: the resident tapped "Continue in the browser" on this phone (option B,
  * owner 2026-12-08). Honoured only in an Android-type browser, whose data the icon app
- * shares, so a failed install or a shortcut never locks anyone out. An iPhone stays
- * strict: there the icon keeps its own data, and the browser would be a second resident.
+ * shares, so a failed install or a shortcut never locks anyone out.
+ *
+ * iOS is not gated at all (owner, 2026-12-10): a QA iPhone could not get past the
+ * add-to-home-screen steps. The cost is known: on iOS the icon keeps its own data apart
+ * from Safari's, so a resident who uses both a tab and the icon is two residents.
  */
 export function gateOn(launch: Launch, dev: boolean, search: string, continued: boolean): boolean {
   if (launch.context === 'icon' || launch.context === 'computer') return false;
+  if (launch.os === 'ios') return false;
   if (continued && launch.context === 'android-browser') return false;
   return !(dev && new URLSearchParams(search).get('gate') === 'off');
 }

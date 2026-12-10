@@ -157,7 +157,8 @@ tab: Android's install pop-up (`installPrompt.ts`, captured before React mounts)
 or "open in your browser" for in-app browsers. `launchContext.ts` decides where the app is open;
 a computer gets the app. Since v1.51.1 (option B) an Android browser tab also offers "Continue in
 the browser" (remembered on that phone): Android's browser shares the icon app's data, so a failed
-install or a shortcut never locks anyone out. iPhone stays strict. `?gate=off` works only in
+install or a shortcut never locks anyone out. Since 2026-12-10 iOS is not gated at all (a QA iPhone
+could not get past the steps); a Safari tab and the icon there are two separate residents. `?gate=off` works only in
 `npm run dev`. Vercel's Preview login blocks the manifest, so a Preview cannot be installed.
 Icons come from `npm run icons`; `appIcons.test.ts` holds them to the manifest.
 
