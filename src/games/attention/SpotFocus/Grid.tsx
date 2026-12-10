@@ -5,7 +5,7 @@ import type { SceneCell } from '../../../lib/contentGenerators/spotFocus';
 
 interface Props {
   rows: SceneCell[][];
-  tone: 'blue' | 'red';
+  tone: 'blue' | 'orange';
   label: string;
   interactive: boolean;
   found: Set<string>;
@@ -25,7 +25,7 @@ export function Grid({ rows, tone, label, interactive, found, revealed, onTap }:
         style={{
           fontFamily: DISPLAY_FONT,
           fontWeight: 700,
-          background: tone === 'blue' ? COLOURS.ribbonBlue : COLOURS.ribbonRed,
+          background: tone === 'blue' ? COLOURS.ribbonBlue : COLOURS.ribbonOrange,
           color: COLOURS.ribbonText,
           boxShadow: '0 3px 0 rgba(0,0,0,.22)',
         }}

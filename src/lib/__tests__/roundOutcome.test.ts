@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   marketMemoryOutcome, spotFocusOutcome, serveGuestsOutcome, stationMasterOutcome, baggageSortOutcome,
-  shouldAdjustDifficulty, keepsLevelOnFail,
+  shouldAdjustDifficulty, keepsLevelOnFail, clearTheWayLeave,
 } from '../roundOutcome';
 
 describe('Shopping List outcome (DIFFICULTY_RULES 3.1)', () => {
@@ -64,6 +64,20 @@ describe('Baggage Sort outcome (baggage spec 4.3)', () => {
     expect(baggageSortOutcome({ endedOnLives: false, firstTimeAccuracy: 0.79 })).toBe('hold');
   });
   it('replays the same level on a fail', () => expect(keepsLevelOnFail('baggage-sort')).toBe(true));
+});
+
+describe('Free Me leave (QC 2)', () => {
+  const base = { solved: false, movesMade: 0, hintsUsed: 0, resets: 0 };
+  it('counts for nothing when no move was made', () =>
+    expect(clearTheWayLeave(base)).toBeNull());
+  it('is a fail once a move was made', () =>
+    expect(clearTheWayLeave({ ...base, movesMade: 1 })).toBe('fail'));
+  it('is a fail after moves and a restart back to zero', () =>
+    expect(clearTheWayLeave({ ...base, movesMade: 3, resets: 1 })).toBe('fail'));
+  it('keeps the outcome of a solved puzzle', () => {
+    expect(clearTheWayLeave({ ...base, solved: true, movesMade: 6 })).toBe('clear');
+    expect(clearTheWayLeave({ ...base, solved: true, movesMade: 6, hintsUsed: 1 })).toBe('fail');
+  });
 });
 
 describe('difficulty after a round', () => {

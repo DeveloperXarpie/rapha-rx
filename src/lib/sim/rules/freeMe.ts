@@ -17,7 +17,7 @@ export const ESCAPE_MS = 950;
  */
 export const REGIONS = [
   { from: 'function handlePointerUp', to: 'function handleReset()', hash: 'fbfd29118bd1' },
-  { from: 'function handleReset()', to: 'const gap = exitRect', hash: 'b7f02c7be7a2' },
+  { from: 'function handleReset()', to: 'const gap = exitRect', hash: '277dcf3248bb' },
 ] as const;
 
 export interface RunState {

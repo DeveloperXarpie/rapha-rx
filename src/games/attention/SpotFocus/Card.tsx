@@ -14,9 +14,9 @@ interface Props {
 /**
  * One item card.
  *
- * The found state is a pink wash in `multiply` blend rather than a tint on the sprite.
+ * The found state is a green wash in `multiply` blend rather than a tint on the sprite.
  * The card underneath is white and the object sits on it, so multiply turns the card
- * pink and leaves the object's own colours alone, which is what the mockup draws.
+ * green and leaves the object's own colours alone. (The mockup drew it pink; QC 18.)
  * Tinting the sprite would wash the object out.
  *
  * The tick badge is not decoration. The mockup carries the found state on colour alone,
@@ -70,7 +70,7 @@ export function Card({ id, ariaLabel, interactive, found, revealed = false, onTa
         <span
           aria-hidden
           className="pointer-events-none absolute inset-0 rounded-xl"
-          style={{ boxShadow: `inset 0 0 0 4px ${COLOURS.foundEdge}`, opacity: 0.85 }}
+          style={{ boxShadow: `inset 0 0 0 4px ${COLOURS.revealedEdge}`, opacity: 0.85 }}
         />
       )}
     </button>

@@ -16,14 +16,20 @@ export const COLOURS = {
   cardFill: '#ffffff',
   cardEdge: 'rgba(60,82,164,.18)',
 
-  foundFill: '#f08c89',
-  foundEdge: '#e05a56',
+  // A found difference is green, a right answer (QC 18). The mockup drew it pink-red,
+  // which reads as wrong. A difference revealed after "I can't find it" is amber, so a
+  // missed one never looks like a found one.
+  foundFill: '#bfe8a0',
+  foundEdge: '#3f9a2f',
+  revealedEdge: '#e8a317',
 
   pillFill: '#bee6fe',
   pillText: '#0e4795',
 
   ribbonBlue: '#034eb4',
-  ribbonRed: '#b20604',
+  // Orange, not the kit's red: red reads as wrong (owner, QC 18). White text on it
+  // keeps a 5.2:1 contrast.
+  ribbonOrange: '#c2410c',
   ribbonText: '#ffffff',
 } as const;
 

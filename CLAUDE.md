@@ -116,7 +116,8 @@ Free Me joined in v1.46.0: 30 levels of 40 fixed puzzles, one art style for each
 `docs/redesign-v2/2026-12-01_free-me-level-design-rules.md`. Its ladder (`freeMe.ts`) is written by hand, not
 imported from the sheet; `bank.generated.ts` is built from it and `bank.test.ts` holds the two together.
 Puzzles are stored exiting right and turned at runtime (`orient.ts`); played puzzles are in the Dexie
-`puzzleHistory` table. Leaving an unsolved puzzle is a fail (`leaveOutcome.ts`).
+`puzzleHistory` table. Leaving an unsolved puzzle is a fail once a move was made; one left untouched counts
+for nothing (`clearTheWayLeave`, since v1.55.1).
 The other games keep the score below.
 Since v1.41.0 (plan 3b part 1) Tiffin's ladder also sets seats (2-4), counter size (3-6), the
 smallest order, the cook band and the respawn gap, and Spot Focus mixes bold, medium and

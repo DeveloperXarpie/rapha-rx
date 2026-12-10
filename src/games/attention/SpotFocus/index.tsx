@@ -333,7 +333,7 @@ export default function SpotFocus({ levelConfig, onLevelComplete, generatedConte
         </div>
         <Grid
           rows={scene.modifiedRows}
-          tone="red"
+          tone="orange"
           label={t('spot-focus.label.modified', 'Find differences here')}
           interactive={playing}
           found={found}

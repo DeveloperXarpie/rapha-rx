@@ -257,7 +257,9 @@ export const freeMeAdapter: GameAdapter = {
       levelKey: puzzle.id, exitSide: def.exit.side, movesUsed: run.moves, minMoves: puzzle.minMoves,
       resets: run.resets, hintsUsed: run.hintsUsed,
     };
-    // Leaving an unsolved puzzle is a fail (leaveOutcome.ts).
+    // Leaving an unsolved puzzle is a fail (clearTheWayLeave). The screen's third case, a
+    // puzzle left with no move made counting for nothing, is not modelled: a sim resident
+    // gives up only after several stuck spells, which come after moves.
     const outcome = solved ? clearTheWayOutcome(metrics) : 'fail';
     return {
       gameId: 'clear-the-way',

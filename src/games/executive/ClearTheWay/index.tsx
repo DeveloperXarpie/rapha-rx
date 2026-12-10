@@ -21,7 +21,7 @@ import { dragFeel, FISH_SOUNDS, type DragFeel, type FishCue } from './sound';
 import { useGameSound } from '../../../lib/audio/useGameSound';
 import { LeaveOutcome } from '../../../lib/leaveOutcome';
 import { hintUnlocksAt, type FreeMeParams } from '../../../lib/ladders/freeMe';
-import { clearTheWayOutcome } from '../../../lib/roundOutcome';
+import { clearTheWayLeave, clearTheWayOutcome } from '../../../lib/roundOutcome';
 import { uiPress } from '../../../lib/audio/uiSound';
 import SoundButton from '../../../components/chrome/SoundButton';
 import InstructionPanel, { InstructionPanelStyles } from '../../../components/chrome/InstructionPanel';
@@ -289,12 +289,14 @@ export default function ClearTheWay({ levelConfig, onLevelComplete, generatedCon
 
   const outcome = clearTheWayOutcome({ hintsUsed, resets });
 
-  // Walking away from a puzzle is not clearing it; walking away from a solved one is fine.
+  // Walking away from a tried puzzle is not clearing it; from a solved one is fine; from
+  // one never touched counts for nothing (clearTheWayLeave).
   const leave = useContext(LeaveOutcome);
   const solved = phase !== 'play';
+  const movesMade = moves + spent;
   useEffect(() => {
-    leave?.(solved ? outcome : 'fail');
-  }, [leave, solved, outcome]);
+    leave?.(clearTheWayLeave({ solved, movesMade, hintsUsed, resets }));
+  }, [leave, solved, movesMade, hintsUsed, resets]);
 
   function handleFinish() {
     uiPress();

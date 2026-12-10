@@ -81,6 +81,19 @@ export function clearTheWayOutcome(m: { hintsUsed: number; resets: number }): Ro
   return m.hintsUsed === 0 && m.resets === 0 ? 'clear' : 'fail';
 }
 
+/**
+ * What leaving a Free Me puzzle counts as. A solved one keeps its own outcome; an
+ * unsolved one is a fail once a move has been made, restarts included. One left with
+ * no move at all counts for nothing (null): the resident never tried it, so it moves
+ * neither the level nor the fail streak (owner, 2026-12-10, QC 2).
+ */
+export function clearTheWayLeave(
+  m: { solved: boolean; movesMade: number; hintsUsed: number; resets: number },
+): RoundOutcome | null {
+  if (m.solved) return clearTheWayOutcome(m);
+  return m.movesMade > 0 ? 'fail' : null;
+}
+
 /*
  * The games whose failed round replays the same level (owner, 2026-11-18; Station
  * Master and Baggage Sort since). Garden Keeper still reports losses and keeps today's

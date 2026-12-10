@@ -518,7 +518,7 @@ export default function StationMaster({ levelConfig, onLevelComplete, visit, chr
             title={outcome === 'clear'
               ? t('sm.end.clear', 'Great memory!')
               : outcome === 'hold'
-                ? t('sm.end.hold', 'Well done!')
+                ? t('sm.end.hold', 'Good effort!')
                 : t('sm.end.fail', "Let's try that again")}
             body={t('sm.end.body', '{{first}} of {{total}} trains went to the right station first time.', {
               first: metrics.firstTryCorrect, total: metrics.totalTrains,

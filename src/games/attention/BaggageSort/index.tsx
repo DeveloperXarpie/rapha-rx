@@ -399,7 +399,7 @@ function EndLayer({ sim, offsetY, scale, reduced, onAction }: {
       <RoundEndCard
         title={outcome === 'clear'
           ? t('bs.end.clear', 'All sorted!')
-          : outcome === 'hold' ? t('bs.end.hold', 'Well done!') : t('bs.end.fail', 'Out of lives')}
+          : outcome === 'hold' ? t('bs.end.hold', 'Good effort!') : t('bs.end.fail', 'Out of lives')}
         body={outcome === 'fail'
           ? t('bs.end.failBody', 'Let us try that again.')
           : t('bs.end.body', '{{hits}} of {{total}} bags sorted first time', { hits: metrics.hits, total: metrics.bagCount })}

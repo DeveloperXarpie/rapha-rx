@@ -462,7 +462,7 @@ export default function GameShell({
   const helpMode = useMemo(() => ({ helped, tap: onPlateTap }), [helped, onPlateTap]);
 
   const leaveOutcome = useRef<RoundOutcome | null>(null);
-  const reportLeave = useCallback((o: RoundOutcome) => { leaveOutcome.current = o; }, []);
+  const reportLeave = useCallback((o: RoundOutcome | null) => { leaveOutcome.current = o; }, []);
 
   function confirmExit() {
     uiPress();

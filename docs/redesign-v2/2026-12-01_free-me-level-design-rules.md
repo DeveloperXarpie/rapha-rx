@@ -120,6 +120,7 @@ Because style moves with level, results cannot fully separate the effect of art 
 ### Clear and fail
 
 Unchanged [Rule]: a clear is solved with no hint and no restart; a hint, a restart or leaving is a fail. There is no move limit.
+Since v1.55.1 [Owner, 2026-12-10, QC 2]: leaving a puzzle with no move made counts for nothing; it moves neither the level nor the fail streak.
 The fish's final automatic swim still counts as a move, as today.
 
 **Hint unlock** [Call, from the 3x to 1.5x range suggested in DIFFICULTY_RULES]: after this many times the fewest moves, rounded up. It is 2x everywhere today.
